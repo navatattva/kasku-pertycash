@@ -8,6 +8,7 @@ import {
   ApiError,
   authorizedFetch,
   pettycashApi,
+  type ApplyIndustryPresetPayload,
   type ClosePeriodPayload,
   type CreateCategoryPayload,
   type CreateDailyClosingPayload,
@@ -26,6 +27,7 @@ import {
   type SettleDownPaymentPayload,
   type StateResponse,
   type TopUpPayload,
+  type UpdateBusinessProfilePayload,
   type UpdateCategoryPayload,
   type UpdateDepartmentPayload,
   type UpdateEmployeePayload,
@@ -330,6 +332,35 @@ export function usePettyCashStore({
         executeMutation(
           () => pettycashApi.master.updateVehicle(payload),
           () => 'Data armada berhasil diperbarui.'
+        ),
+
+      updateBusinessProfile: (payload: UpdateBusinessProfilePayload) =>
+        executeMutation(
+          () => pettycashApi.modules.updateBusinessProfile(payload),
+          (data) =>
+            typeof payload.assetTrackingEnabled === 'boolean' &&
+            Object.keys(payload).length === 1
+              ? data.businessProfile?.assetTrackingEnabled
+                ? `Pelacakan ${data.businessProfile.assetLabel} diaktifkan.`
+                : 'Pelacakan aset/unit dinonaktifkan.'
+              : 'Profil bisnis berhasil disimpan.'
+        ),
+
+      applyIndustryPreset: (payload: ApplyIndustryPresetPayload) =>
+        executeMutation(
+          () => pettycashApi.modules.applyIndustryPreset(payload),
+          (data) => {
+            const addedParts: string[] = [];
+            if ((data.addedCategoriesCount ?? 0) > 0) {
+              addedParts.push(`${data.addedCategoriesCount} kategori`);
+            }
+            if ((data.addedDepartmentsCount ?? 0) > 0) {
+              addedParts.push(`${data.addedDepartmentsCount} unit`);
+            }
+            return addedParts.length > 0
+              ? `Preset industri diterapkan (${addedParts.join(' & ')} baru ditambahkan).`
+              : 'Preset industri & label tampilan berhasil diterapkan.';
+          }
         ),
 
       updateForecastModule: (payload: UpdateForecastModulePayload) =>

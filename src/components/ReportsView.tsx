@@ -40,6 +40,9 @@ interface ReportsViewProps {
   closedPeriods?: ClosedPeriodRecord[];
   defaultMonthKey: string;
   taxModuleEnabled: boolean;
+  assetTrackingEnabled?: boolean;
+  assetLabel?: string;
+  unitLabel?: string;
   userPermissions: readonly PermissionKey[];
   onPreviewReceipt: (request: PettyCashRequest) => void;
 }
@@ -73,6 +76,9 @@ export function ReportsView({
   closedPeriods = [],
   defaultMonthKey,
   taxModuleEnabled,
+  assetTrackingEnabled = false,
+  assetLabel = 'Aset & Unit',
+  unitLabel = 'Divisi',
   userPermissions,
   onPreviewReceipt,
 }: ReportsViewProps) {
@@ -495,66 +501,67 @@ export function ReportsView({
         </section>
       </div>
 
-      {/* Per-Vehicle Cost & MoM Comparison */}
-      <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-start gap-2.5">
-            <Truck className="h-4 w-4 text-emerald-700 mt-0.5 shrink-0" />
-            <div>
-              <h3 className="text-base font-semibold text-slate-900">
-                Laporan Biaya per Unit Armada &amp; Perbandingan MoM
-              </h3>
-              <p className="text-xs text-slate-500">
-                Melacak biaya BBM/tol, perawatan ringan, dan lonjakan biaya tiap
-                plat nomor truk dibanding {prevMonthLabel}.
-              </p>
+      {/* Per-Asset / Vehicle Cost & MoM Comparison */}
+      {assetTrackingEnabled && (
+        <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              <Truck className="h-4 w-4 text-emerald-700 mt-0.5 shrink-0" />
+              <div>
+                <h3 className="text-base font-semibold text-slate-900">
+                  Laporan Biaya per {assetLabel} &amp; Perbandingan MoM
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Melacak biaya operasional, perawatan ringan, dan lonjakan biaya
+                  tiap unit dibanding {prevMonthLabel}.
+                </p>
+              </div>
             </div>
-          </div>
 
-          <div className="flex flex-wrap items-center gap-4 text-xs">
-            <div className="font-mono tabular-nums text-slate-600">
-              Total Armada:{' '}
-              <span className="font-semibold text-slate-900">
-                {formatIDR(totalVehicleSpent)}
-              </span>
-              {topVehicle && topVehicle.totalSpent > 0 && (
-                <span>
-                  {' '}
-                  · Tertinggi:{' '}
-                  <strong className="text-slate-900">
-                    {topVehicle.plateNumber}
-                  </strong>
+            <div className="flex flex-wrap items-center gap-4 text-xs">
+              <div className="font-mono tabular-nums text-slate-600">
+                Total {assetLabel}:{' '}
+                <span className="font-semibold text-slate-900">
+                  {formatIDR(totalVehicleSpent)}
                 </span>
+                {topVehicle && topVehicle.totalSpent > 0 && (
+                  <span>
+                    {' '}
+                    · Tertinggi:{' '}
+                    <strong className="text-slate-900">
+                      {topVehicle.plateNumber}
+                    </strong>
+                  </span>
+                )}
+              </div>
+              {canExport && (
+                <button
+                  type="button"
+                  onClick={handleDownloadVehicleCsv}
+                  className="no-print inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 whitespace-nowrap"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>Unduh CSV Unit</span>
+                </button>
               )}
             </div>
-            {canExport && (
-              <button
-                type="button"
-                onClick={handleDownloadVehicleCsv}
-                className="no-print inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 whitespace-nowrap"
-              >
-                <Download className="h-3.5 w-3.5" />
-                <span>Unduh CSV Armada</span>
-              </button>
-            )}
           </div>
-        </div>
 
-        {report.byVehicle.length === 0 ? (
-          <p className="py-10 text-center text-sm text-slate-500">
-            Belum ada data biaya armada pada periode ini.
-          </p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 font-semibold">
-                  <th className="py-3 px-2.5 sm:px-3">No. Polisi / Kelompok</th>
-                  <th className="py-3 px-2.5 sm:px-3">Divisi</th>
-                  <th className="py-3 px-2.5 sm:px-3 text-right">Trx</th>
-                  <th className="py-3 px-2.5 sm:px-3 text-right whitespace-nowrap">
-                    BBM &amp; Tol
-                  </th>
+          {report.byVehicle.length === 0 ? (
+            <p className="py-10 text-center text-sm text-slate-500">
+              Belum ada data biaya {assetLabel.toLowerCase()} pada periode ini.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 font-semibold">
+                    <th className="py-3 px-2.5 sm:px-3">Kode Unit / Kelompok</th>
+                    <th className="py-3 px-2.5 sm:px-3">{unitLabel}</th>
+                    <th className="py-3 px-2.5 sm:px-3 text-right">Trx</th>
+                    <th className="py-3 px-2.5 sm:px-3 text-right whitespace-nowrap">
+                      BBM &amp; Tol
+                    </th>
                   <th className="py-3 px-2.5 sm:px-3 text-right whitespace-nowrap">
                     Perawatan
                   </th>
@@ -638,9 +645,10 @@ export function ReportsView({
                 })}
               </tbody>
             </table>
-          </div>
-        )}
-      </section>
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Itemized Ledger Table */}
       <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">

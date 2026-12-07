@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Building2, Plus, Search, Tag, Truck, Users } from 'lucide-react';
 import type {
+  BusinessProfileConfig,
   Department,
   MasterCategory,
   MasterEmployee,
@@ -26,6 +27,7 @@ interface MasterDataViewProps extends MasterDataCallbacks {
   employees: MasterEmployee[];
   categories: MasterCategory[];
   vehicles: MasterVehicle[];
+  businessProfile?: BusinessProfileConfig;
   userPermissions: readonly PermissionKey[];
 }
 
@@ -34,6 +36,7 @@ export function MasterDataView({
   employees,
   categories,
   vehicles,
+  businessProfile,
   userPermissions,
   onCreateDepartment,
   onUpdateDepartment,
@@ -45,9 +48,18 @@ export function MasterDataView({
   onUpdateVehicle,
 }: MasterDataViewProps) {
   const canManage = hasPermission(userPermissions, 'master:manage');
+  const unitLabel = businessProfile?.unitLabel || 'Divisi';
+  const assetTrackingEnabled = businessProfile?.assetTrackingEnabled ?? false;
+  const assetLabel = businessProfile?.assetLabel || 'Aset & Unit';
   const [subTab, setSubTab] = useState<MasterTab>('departments');
   const [search, setSearch] = useState('');
   const [modal, setModal] = useState<MasterModalState>(null);
+
+  useEffect(() => {
+    if (!assetTrackingEnabled && subTab === 'vehicles') {
+      setSubTab('departments');
+    }
+  }, [assetTrackingEnabled, subTab]);
 
   const deptMap = useMemo(
     () => new Map(departments.map((d) => [d.id, d])),
@@ -108,13 +120,13 @@ export function MasterDataView({
   }[] = [
     {
       id: 'departments',
-      label: 'Divisi',
+      label: unitLabel,
       count: departments.length,
       icon: Building2,
     },
     {
       id: 'employees',
-      label: 'Karyawan & Driver',
+      label: 'Karyawan / Staf',
       count: employees.length,
       icon: Users,
     },
@@ -124,19 +136,23 @@ export function MasterDataView({
       count: categories.length,
       icon: Tag,
     },
-    {
-      id: 'vehicles',
-      label: 'Armada & Truk',
-      count: vehicles.length,
-      icon: Truck,
-    },
+    ...(assetTrackingEnabled
+      ? [
+          {
+            id: 'vehicles' as const,
+            label: assetLabel,
+            count: vehicles.length,
+            icon: Truck,
+          },
+        ]
+      : []),
   ];
 
   const addLabel: Record<MasterTab, string> = {
-    departments: 'Tambah Divisi',
+    departments: `Tambah ${unitLabel}`,
     employees: 'Tambah Karyawan',
     categories: 'Tambah Kategori',
-    vehicles: 'Tambah Armada',
+    vehicles: `Tambah ${assetLabel}`,
   };
 
   function handleOpenCreate() {

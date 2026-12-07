@@ -99,6 +99,23 @@ export async function createApp(options: CreateAppOptions = {}) {
     }
   );
 
+  const proposalDir = path.resolve(__dirname, 'docs', 'proposal');
+  app.get('/proposal/download/pdf', (_req, res) => {
+    const filePath = path.join(
+      proposalDir,
+      'KasKu-Kargo-Business-Proposal-Deck.pdf'
+    );
+    res.download(filePath, 'KasKu-Kargo-Business-Proposal-Deck.pdf');
+  });
+  app.get('/proposal/download/pptx', (_req, res) => {
+    const filePath = path.join(
+      proposalDir,
+      'KasKu-Kargo-Business-Proposal-Deck.pptx'
+    );
+    res.download(filePath, 'KasKu-Kargo-Business-Proposal-Deck.pptx');
+  });
+  app.use('/proposal', express.static(proposalDir, { index: 'presentation.html' }));
+
   const isProd = process.env.NODE_ENV === 'production';
   if (!options.skipFrontend) {
     if (!isProd) {

@@ -108,6 +108,8 @@ export function useAuthSession({
       email: string;
       password: string;
       passcode?: string;
+      companyName?: string;
+      industryPreset?: string;
     }): Promise<{ ok: boolean; error?: string }> => {
       try {
         const bundle = await pettycashApi.auth.bootstrap(payload);

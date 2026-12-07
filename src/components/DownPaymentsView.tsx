@@ -51,6 +51,8 @@ interface DownPaymentsViewProps {
   currentUser: AuthUserPublic;
   currentRoleName: string;
   serverTime: string;
+  assetTrackingEnabled?: boolean;
+  assetLabel?: string;
   initialVerifyDpId?: string | null;
   onConsumeVerifyDp?: () => void;
   onCreateDownPayment: CreateDownPaymentFn;
@@ -70,6 +72,8 @@ export function DownPaymentsView({
   currentUser,
   currentRoleName,
   serverTime,
+  assetTrackingEnabled = false,
+  assetLabel = 'Aset & Unit',
   initialVerifyDpId = null,
   onConsumeVerifyDp,
   onCreateDownPayment,
@@ -524,6 +528,8 @@ export function DownPaymentsView({
         vehicles={vehicles}
         existingDownPayments={downPayments}
         todayDate={todayDate}
+        assetTrackingEnabled={assetTrackingEnabled}
+        assetLabel={assetLabel}
         onClose={() => setCreateOpen(false)}
         onSubmit={onCreateDownPayment}
       />

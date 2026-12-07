@@ -17,6 +17,7 @@ import type {
 } from '../src/types/pettycash.ts';
 import {
   calculateDailyClosingSummary,
+  createDefaultBusinessProfile,
   createDefaultRbacRoles,
   createInitialDirectorApproval,
 } from '../src/utils/pettycashLogic.ts';
@@ -751,8 +752,15 @@ export function createSeedDatabase(): PersistedDatabase {
     updatedAt: '2026-11-01T08:00:00.000Z',
   };
 
+  const businessProfile = createDefaultBusinessProfile(
+    'general',
+    'KasKu',
+    '2026-11-01T08:00:00.000Z'
+  );
+
   return {
     schemaVersion: CURRENT_SCHEMA_VERSION,
+    businessProfile,
     departments,
     employees,
     categories,

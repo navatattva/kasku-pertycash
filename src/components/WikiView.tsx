@@ -115,7 +115,7 @@ export function WikiView({ moduleStatus, onNavigateTab }: WikiViewProps) {
             <div className="flex items-center gap-2">
               <BookOpen className="h-4 w-4 text-emerald-700 shrink-0" />
               <h2 className="font-display text-base font-semibold text-slate-900">
-                Wiki &amp; Panduan Lengkap Seluruh Fitur KasKu Kargo
+                Wiki &amp; Panduan Lengkap Seluruh Fitur KasKu
               </h2>
             </div>
             <p className="text-xs text-slate-600 max-w-3xl">

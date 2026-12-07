@@ -1,12 +1,17 @@
 import type { Express } from 'express';
-import type { ColdForecastMethod } from '../../src/types/pettycash.ts';
+import type {
+  ColdForecastMethod,
+  IndustryPresetId,
+} from '../../src/types/pettycash.ts';
 import { getSnapshot } from '../db.ts';
 import {
   authenticateRequest,
   requirePermission,
 } from '../middleware/authMiddleware.ts';
 import {
+  applyIndustryPreset,
   dispatchWhatsAppNotification,
+  updateBusinessProfileConfig,
   updateForecastModuleConfig,
   updateFraudGuardConfig,
   updateTaxModuleConfig,
@@ -15,6 +20,79 @@ import {
 import { broadcastSnapshot } from '../sse.ts';
 
 export function registerModuleRoutes(app: Express): void {
+  app.patch(
+    '/api/business-profile',
+    authenticateRequest,
+    requirePermission('modules:manage'),
+    (req, res) => {
+      const body = req.body as Record<string, unknown>;
+      if (!body || typeof body !== 'object') {
+        res.status(400).json({ error: 'Payload profil bisnis tidak valid.' });
+        return;
+      }
+      const result = updateBusinessProfileConfig({
+        companyName:
+          typeof body.companyName === 'string' ? body.companyName : undefined,
+        industryPreset:
+          typeof body.industryPreset === 'string'
+            ? (body.industryPreset as IndustryPresetId)
+            : undefined,
+        unitLabel:
+          typeof body.unitLabel === 'string' ? body.unitLabel : undefined,
+        assetTrackingEnabled:
+          typeof body.assetTrackingEnabled === 'boolean'
+            ? body.assetTrackingEnabled
+            : undefined,
+        assetLabel:
+          typeof body.assetLabel === 'string' ? body.assetLabel : undefined,
+        assetCodeLabel:
+          typeof body.assetCodeLabel === 'string'
+            ? body.assetCodeLabel
+            : undefined,
+      });
+      if (!result.ok) {
+        res.status(400).json({ error: result.error });
+        return;
+      }
+      broadcastSnapshot();
+      res.json({
+        businessProfile: result.businessProfile,
+        state: getSnapshot(req.auth!.permissions),
+      });
+    }
+  );
+
+  app.post(
+    '/api/business-profile/apply-preset',
+    authenticateRequest,
+    requirePermission('modules:manage'),
+    (req, res) => {
+      const body = req.body as Record<string, unknown>;
+      if (!body || typeof body !== 'object' || typeof body.industryPreset !== 'string') {
+        res.status(400).json({ error: 'Pilih preset industri yang valid.' });
+        return;
+      }
+      const result = applyIndustryPreset({
+        industryPreset: body.industryPreset as IndustryPresetId,
+        companyName:
+          typeof body.companyName === 'string' ? body.companyName : undefined,
+        seedCategories: Boolean(body.seedCategories),
+        seedDepartments: Boolean(body.seedDepartments),
+      });
+      if (!result.ok) {
+        res.status(400).json({ error: result.error });
+        return;
+      }
+      broadcastSnapshot();
+      res.json({
+        businessProfile: result.businessProfile,
+        addedCategoriesCount: result.addedCategoriesCount ?? 0,
+        addedDepartmentsCount: result.addedDepartmentsCount ?? 0,
+        state: getSnapshot(req.auth!.permissions),
+      });
+    }
+  );
+
   app.patch(
     '/api/modules/tax',
     authenticateRequest,

@@ -527,9 +527,28 @@ export interface AuthSecurityPolicy {
   updatedAt: string;
 }
 
+export type IndustryPresetId =
+  | 'general'
+  | 'fnb'
+  | 'logistics'
+  | 'retail'
+  | 'project';
+
+export interface BusinessProfileConfig {
+  companyName: string;
+  industryPreset: IndustryPresetId;
+  unitLabel: string;
+  assetTrackingEnabled: boolean;
+  assetLabel: string;
+  assetCodeLabel: string;
+  updatedAt: string;
+}
+
 export interface AuthStatusInfo {
   needsInitialSetup: boolean;
   hasEnvAdminPasscode: boolean;
+  companyName?: string;
+  industryPreset?: IndustryPresetId;
 }
 
 export interface AuthTokenBundle {
@@ -544,6 +563,7 @@ export interface AuthTokenBundle {
 }
 
 export interface AppStateSnapshot {
+  businessProfile: BusinessProfileConfig;
   departments: Department[];
   employees: MasterEmployee[];
   categories: MasterCategory[];

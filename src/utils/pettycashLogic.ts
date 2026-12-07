@@ -109,4 +109,15 @@ export {
   SlidingWindowRateLimiter,
   type RateLimitResult,
 } from './logic/rateLimiter.ts';
-
+export {
+  DEFAULT_BUSINESS_NAME,
+  INDUSTRY_PRESETS,
+  VALID_INDUSTRY_PRESET_IDS,
+  createDefaultBusinessProfile,
+  getIndustryPreset,
+  isValidIndustryPresetId,
+  resolveBusinessProfile,
+  type IndustryPresetCategorySeed,
+  type IndustryPresetDefinition,
+  type IndustryPresetDepartmentSeed,
+} from './logic/industryPresets.ts';

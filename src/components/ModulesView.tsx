@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import {
   ArrowRight,
+  Box,
+  Building2,
   Layers,
   MessageSquare,
   Receipt,
@@ -11,9 +13,11 @@ import {
   X,
 } from 'lucide-react';
 import type {
+  BusinessProfileConfig,
   ColdForecastMethod,
   ForecastModuleConfig,
   FraudGuardConfig,
+  IndustryPresetId,
   PermissionKey,
   TaxModuleConfig,
   WhatsAppModuleConfig,
@@ -24,17 +28,41 @@ import {
   formatNumberInput,
   parseFormattedNumber,
 } from '../utils/formatters.ts';
-import { hasPermission } from '../utils/pettycashLogic.ts';
+import {
+  getIndustryPreset,
+  hasPermission,
+  INDUSTRY_PRESETS,
+} from '../utils/pettycashLogic.ts';
 import type { NavTab } from './Sidebar.tsx';
 
-type ModuleCardId = 'fraud-guard' | 'forecast' | 'tax' | 'whatsapp';
+type ModuleCardId =
+  | 'fraud-guard'
+  | 'forecast'
+  | 'tax'
+  | 'whatsapp'
+  | 'asset-tracking';
 
 interface ModulesViewProps {
+  businessProfile: BusinessProfileConfig;
   taxModule: TaxModuleConfig;
   forecastModule: ForecastModuleConfig;
   fraudGuard: FraudGuardConfig;
   whatsappModule: WhatsAppModuleConfig;
   userPermissions: readonly PermissionKey[];
+  onUpdateBusinessProfile: (payload: {
+    companyName?: string;
+    industryPreset?: IndustryPresetId;
+    unitLabel?: string;
+    assetTrackingEnabled?: boolean;
+    assetLabel?: string;
+    assetCodeLabel?: string;
+  }) => Promise<{ ok: boolean; error?: string }>;
+  onApplyIndustryPreset: (payload: {
+    industryPreset: IndustryPresetId;
+    companyName?: string;
+    seedCategories?: boolean;
+    seedDepartments?: boolean;
+  }) => Promise<{ ok: boolean; error?: string }>;
   onUpdateTaxModule: (payload: {
     enabled?: boolean;
     enablePpn?: boolean;
@@ -68,11 +96,14 @@ interface ModulesViewProps {
 }
 
 export function ModulesView({
+  businessProfile,
   taxModule,
   forecastModule,
   fraudGuard,
   whatsappModule,
   userPermissions,
+  onUpdateBusinessProfile,
+  onApplyIndustryPreset,
   onUpdateTaxModule,
   onUpdateForecastModule,
   onUpdateFraudGuard,
@@ -83,7 +114,28 @@ export function ModulesView({
   const [selectedConfigId, setSelectedConfigId] =
     useState<ModuleCardId | null>(null);
   const [busyModule, setBusyModule] = useState<ModuleCardId | null>(null);
+  const [busyProfile, setBusyProfile] = useState(false);
+  const [busyPreset, setBusyPreset] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  // Business profile & preset local inputs
+  const [companyNameInput, setCompanyNameInput] = useState(
+    businessProfile.companyName
+  );
+  const [unitLabelInput, setUnitLabelInput] = useState(
+    businessProfile.unitLabel
+  );
+  const [selectedPresetId, setSelectedPresetId] = useState<IndustryPresetId>(
+    businessProfile.industryPreset
+  );
+  const [seedCategories, setSeedCategories] = useState(true);
+  const [seedDepartments, setSeedDepartments] = useState(false);
+  const [assetLabelInput, setAssetLabelInput] = useState(
+    businessProfile.assetLabel
+  );
+  const [assetCodeLabelInput, setAssetCodeLabelInput] = useState(
+    businessProfile.assetCodeLabel
+  );
 
   // Forecast local inputs
   const [assumptionInput, setAssumptionInput] = useState(
@@ -135,11 +187,65 @@ export function ModulesView({
     setWaPhoneInput(whatsappModule.directorPhone);
   }, [whatsappModule.directorPhone]);
 
+  useEffect(() => {
+    setCompanyNameInput(businessProfile.companyName);
+    setUnitLabelInput(businessProfile.unitLabel);
+    setSelectedPresetId(businessProfile.industryPreset);
+    setAssetLabelInput(businessProfile.assetLabel);
+    setAssetCodeLabelInput(businessProfile.assetCodeLabel);
+  }, [
+    businessProfile.companyName,
+    businessProfile.unitLabel,
+    businessProfile.industryPreset,
+    businessProfile.assetLabel,
+    businessProfile.assetCodeLabel,
+  ]);
+
+  const activePresetMeta = getIndustryPreset(selectedPresetId);
+
   const activeCount =
     (fraudGuard.enabled ? 1 : 0) +
     (forecastModule.enabled ? 1 : 0) +
     (taxModule.enabled ? 1 : 0) +
-    (whatsappModule.enabled ? 1 : 0);
+    (whatsappModule.enabled ? 1 : 0) +
+    (businessProfile.assetTrackingEnabled ? 1 : 0);
+
+  async function handleSaveBusinessProfile(e: React.FormEvent) {
+    e.preventDefault();
+    setErrorMsg('');
+    setBusyProfile(true);
+    const res = await onUpdateBusinessProfile({
+      companyName: companyNameInput.trim() || 'KasKu',
+      unitLabel: unitLabelInput.trim() || 'Divisi',
+    });
+    setBusyProfile(false);
+    if (!res.ok) setErrorMsg(res.error || 'Gagal menyimpan profil bisnis.');
+  }
+
+  async function handleApplyPreset() {
+    setErrorMsg('');
+    setBusyPreset(true);
+    const res = await onApplyIndustryPreset({
+      industryPreset: selectedPresetId,
+      companyName: companyNameInput.trim() || undefined,
+      seedCategories,
+      seedDepartments,
+    });
+    setBusyPreset(false);
+    if (!res.ok) setErrorMsg(res.error || 'Gagal menerapkan preset industri.');
+  }
+
+  async function toggleAssetTracking() {
+    setErrorMsg('');
+    setBusyModule('asset-tracking');
+    const res = await onUpdateBusinessProfile({
+      assetTrackingEnabled: !businessProfile.assetTrackingEnabled,
+    });
+    setBusyModule(null);
+    if (!res.ok) {
+      setErrorMsg(res.error || 'Gagal memperbarui Modul Pelacakan Aset.');
+    }
+  }
 
   async function toggleGuard() {
     setErrorMsg('');
@@ -198,7 +304,7 @@ export function ModulesView({
       enabled: fraudGuard.enabled,
       defaultLabel: 'Aktif (Default)',
       description:
-        'Menutup celah manipulasi kas kecil: wajib foto struk asli, blokir nomor surat jalan ganda, plafon per transaksi, cegah self-approval, dan deteksi pecah nota.',
+        'Menutup celah manipulasi kas kecil: wajib foto struk asli, blokir nomor referensi nota ganda, plafon per transaksi, cegah self-approval, dan deteksi pecah nota.',
       summaryLine: fraudGuard.enabled
         ? `Maks tunggal ${formatIDR(fraudGuard.maxSingleRequestAmount)} · Jendela ${fraudGuard.detectDuplicateClaimWindowHours} jam`
         : 'Seluruh aturan proteksi anti-fraud sedang dinonaktifkan',
@@ -234,7 +340,7 @@ export function ModulesView({
       enabled: taxModule.enabled,
       defaultLabel: 'Nonaktif (Default)',
       description:
-        'Perhitungan otomatis DPP, PPN Masukan 11%, pemotongan PPh Pasal 23 (2%) jasa vendor, dan PPh Pasal 21 (TER 0,5% / jasa 2,5%) pada nota kargo.',
+        'Perhitungan otomatis DPP, PPN Masukan 11%, pemotongan PPh Pasal 23 (2%) jasa vendor, dan PPh Pasal 21 (TER 0,5% / jasa 2,5%) pada nota operasional.',
       summaryLine: [
         taxModule.enablePpn ? 'PPN 11%' : null,
         taxModule.enablePph23 ? 'PPh 23' : null,
@@ -269,6 +375,25 @@ export function ModulesView({
       icon: MessageSquare,
       onToggle: toggleWhatsApp,
     },
+    {
+      id: 'asset-tracking',
+      title: `Pelacakan ${businessProfile.assetLabel}`,
+      category: 'Opsional per Industri',
+      enabled: businessProfile.assetTrackingEnabled,
+      defaultLabel: 'Opsional',
+      description:
+        'Mengaktifkan tab unit/aset di Data Master, pilihan unit pada form Petty Cash & Kasbon, serta laporan perbandingan biaya per unit (MoM). Cocok untuk logistik, proyek, atau peralatan outlet.',
+      summaryLine: businessProfile.assetTrackingEnabled
+        ? `Label: ${businessProfile.assetLabel} · Kode: ${businessProfile.assetCodeLabel}`
+        : 'Disembunyikan (mode ringkas non-armada)',
+      updatedAt: businessProfile.updatedAt,
+      toggleLabel: businessProfile.assetTrackingEnabled
+        ? 'Nonaktifkan Pelacakan Aset'
+        : 'Aktifkan Pelacakan Aset',
+      sidebarMenuName: 'Data Master',
+      icon: Box,
+      onToggle: toggleAssetTracking,
+    },
   ];
 
   return (
@@ -279,13 +404,12 @@ export function ModulesView({
           <div className="flex items-center gap-2">
             <Layers className="h-4 w-4 text-emerald-700 shrink-0" />
             <h2 className="text-base font-semibold text-slate-900">
-              Pusat Modul Tambahan &amp; Pengendalian KasKu Kargo
+              Pusat Modul Tambahan &amp; Pengendalian {businessProfile.companyName}
             </h2>
           </div>
           <p className="text-xs text-slate-600 leading-relaxed max-w-2xl">
-            Aktifkan atau nonaktifkan setiap modul sesuai kebutuhan operasional
-            perusahaan. Modul yang aktif otomatis muncul di grup{' '}
-            <strong>Modul Aktif</strong> pada menu navigasi sebelah kiri.
+            Sesuaikan identitas bisnis, preset industri, serta aktifkan atau
+            nonaktifkan setiap modul sesuai kebutuhan operasional perusahaan.
           </p>
         </div>
 
@@ -295,8 +419,146 @@ export function ModulesView({
           </p>
           <p className="mt-0.5 font-mono tabular-nums text-xl font-bold text-slate-900">
             <span className="text-emerald-700">{activeCount}</span>
-            <span className="text-slate-400 text-sm"> / 4 Aktif</span>
+            <span className="text-slate-400 text-sm"> / 5 Aktif</span>
           </p>
+        </div>
+      </section>
+
+      {/* Business Profile & Industry Preset Card */}
+      <section
+        aria-label="Profil Bisnis dan Preset Industri"
+        className="bg-white border border-slate-200 rounded-xl p-5 space-y-4"
+      >
+        <div className="flex items-start gap-2.5 border-b border-slate-100 pb-3">
+          <Building2 className="h-4 w-4 text-emerald-700 mt-0.5 shrink-0" />
+          <div>
+            <h3 className="text-sm font-semibold text-slate-900">
+              Profil Bisnis &amp; Preset Industri
+            </h3>
+            <p className="text-xs text-slate-500">
+              Ubah nama perusahaan, istilah unit kerja (Divisi / Outlet / Cabang /
+              Proyek), atau terapkan preset industri secara non-destruktif tanpa
+              menghapus transaksi yang ada.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <form onSubmit={handleSaveBusinessProfile} className="space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label
+                  htmlFor="profile-company-name"
+                  className="block text-xs font-semibold text-slate-700 mb-1"
+                >
+                  Nama Bisnis / Perusahaan
+                </label>
+                <input
+                  id="profile-company-name"
+                  type="text"
+                  disabled={!canManageModules}
+                  value={companyNameInput}
+                  onChange={(e) => setCompanyNameInput(e.target.value)}
+                  placeholder="KasKu"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900 disabled:bg-slate-50"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="profile-unit-label"
+                  className="block text-xs font-semibold text-slate-700 mb-1"
+                >
+                  Label Unit Kerja
+                </label>
+                <input
+                  id="profile-unit-label"
+                  type="text"
+                  disabled={!canManageModules}
+                  value={unitLabelInput}
+                  onChange={(e) => setUnitLabelInput(e.target.value)}
+                  placeholder="Divisi / Outlet / Proyek"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900 disabled:bg-slate-50"
+                />
+              </div>
+            </div>
+            {canManageModules && (
+              <button
+                type="submit"
+                disabled={busyProfile}
+                className="rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+              >
+                {busyProfile ? 'Menyimpan...' : 'Simpan Profil'}
+              </button>
+            )}
+          </form>
+
+          <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50/70 p-3.5">
+            <div>
+              <label
+                htmlFor="profile-industry-preset"
+                className="block text-xs font-semibold text-slate-700 mb-1"
+              >
+                Preset Industri
+              </label>
+              <select
+                id="profile-industry-preset"
+                disabled={!canManageModules}
+                value={selectedPresetId}
+                onChange={(e) =>
+                  setSelectedPresetId(e.target.value as IndustryPresetId)
+                }
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 disabled:bg-slate-50"
+              >
+                {INDUSTRY_PRESETS.map((preset) => (
+                  <option key={preset.id} value={preset.id}>
+                    {preset.label}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1.5 text-[11px] text-slate-600 leading-relaxed">
+                {activePresetMeta.description} (Unit:{' '}
+                <strong>{activePresetMeta.unitLabel}</strong> · Pelacakan aset:{' '}
+                <strong>
+                  {activePresetMeta.assetTrackingEnabled ? 'Aktif' : 'Nonaktif'}
+                </strong>
+                )
+              </p>
+            </div>
+
+            {canManageModules && (
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <div className="flex flex-wrap items-center gap-4 text-xs text-slate-700">
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={seedCategories}
+                      onChange={(e) => setSeedCategories(e.target.checked)}
+                      className="h-3.5 w-3.5 rounded border-slate-300 text-emerald-700"
+                    />
+                    <span>Tambah kategori starter</span>
+                  </label>
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={seedDepartments}
+                      onChange={(e) => setSeedDepartments(e.target.checked)}
+                      className="h-3.5 w-3.5 rounded border-slate-300 text-emerald-700"
+                    />
+                    <span>Tambah unit starter</span>
+                  </label>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={busyPreset}
+                  onClick={handleApplyPreset}
+                  className="rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50 whitespace-nowrap"
+                >
+                  {busyPreset ? 'Menerapkan...' : 'Terapkan Preset'}
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </section>
 
@@ -309,9 +571,9 @@ export function ModulesView({
         </p>
       )}
 
-      {/* 2x2 Unified Card Grid */}
+      {/* Unified Card Grid */}
       <section
-        aria-label="Daftar Modul KasKu Kargo"
+        aria-label={`Daftar Modul ${businessProfile.companyName}`}
         className="grid grid-cols-1 md:grid-cols-2 gap-5"
       >
         {moduleCards.map((card) => {
@@ -400,7 +662,11 @@ export function ModulesView({
                   {card.enabled && (
                     <button
                       type="button"
-                      onClick={() => onNavigateTab(card.id)}
+                      onClick={() =>
+                        onNavigateTab(
+                          card.id === 'asset-tracking' ? 'master' : card.id
+                        )
+                      }
                       aria-label={`Buka ${card.sidebarMenuName}`}
                       className="inline-flex items-center gap-1 rounded-lg border border-emerald-700/30 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 whitespace-nowrap"
                     >
@@ -901,6 +1167,84 @@ export function ModulesView({
               </span>
             </label>
           </div>
+        </section>
+      )}
+
+      {canManageModules && selectedConfigId === 'asset-tracking' && (
+        <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+          <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-200">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">
+                Pengaturan Cepat: Pelacakan Aset / Unit
+              </h3>
+              <p className="text-xs text-slate-500">
+                Sesuaikan istilah aset dan kode unit yang tampil di Data Master,
+                form pengajuan, dan laporan MoM.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSelectedConfigId(null)}
+              aria-label="Tutup pengaturan aset"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setErrorMsg('');
+              const res = await onUpdateBusinessProfile({
+                assetLabel: assetLabelInput.trim() || 'Aset & Unit',
+                assetCodeLabel: assetCodeLabelInput.trim() || 'Kode / ID Unit',
+              });
+              if (!res.ok) {
+                setErrorMsg(res.error || 'Gagal menyimpan label aset.');
+              }
+            }}
+            className="flex flex-wrap items-end gap-3"
+          >
+            <div className="min-w-[200px] flex-1 max-w-xs">
+              <label
+                htmlFor="asset-label-input"
+                className="block text-xs font-semibold text-slate-700 mb-1"
+              >
+                Label Aset / Unit
+              </label>
+              <input
+                id="asset-label-input"
+                type="text"
+                value={assetLabelInput}
+                onChange={(e) => setAssetLabelInput(e.target.value)}
+                placeholder="Armada & Truk / Peralatan Dapur"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+              />
+            </div>
+            <div className="min-w-[200px] flex-1 max-w-xs">
+              <label
+                htmlFor="asset-code-label-input"
+                className="block text-xs font-semibold text-slate-700 mb-1"
+              >
+                Label Kode Unit
+              </label>
+              <input
+                id="asset-code-label-input"
+                type="text"
+                value={assetCodeLabelInput}
+                onChange={(e) => setAssetCodeLabelInput(e.target.value)}
+                placeholder="No. Polisi / Kode Mesin"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+              />
+            </div>
+            <button
+              type="submit"
+              className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+            >
+              Simpan Label
+            </button>
+          </form>
         </section>
       )}
     </div>

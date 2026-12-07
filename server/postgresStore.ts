@@ -1,5 +1,6 @@
 import pg from 'pg';
 import type { ActivityLogEntry } from '../src/types/pettycash.ts';
+import { resolveBusinessProfile } from '../src/utils/pettycashLogic.ts';
 import type { PersistedDatabase } from './db.ts';
 import { createSeedDatabase, CURRENT_SCHEMA_VERSION } from './seed.ts';
 
@@ -8,6 +9,7 @@ const { Pool } = pg;
 type PoolType = InstanceType<typeof Pool>;
 
 const COLLECTION_KEYS = [
+  'businessProfile',
   'departments',
   'employees',
   'categories',
@@ -366,6 +368,9 @@ export async function initPostgresDatabase(): Promise<PersistedDatabase> {
   for (const key of COLLECTION_KEYS) {
     candidate[key] = rawMap[key];
   }
+  candidate.businessProfile = resolveBusinessProfile(
+    rawMap.businessProfile as Partial<PersistedDatabase['businessProfile']> | undefined
+  );
 
   if (!validateLoadedDatabase(candidate)) {
     const seed = createSeedDatabase();

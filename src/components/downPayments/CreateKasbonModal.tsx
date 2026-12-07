@@ -26,6 +26,8 @@ interface CreateKasbonModalProps {
   vehicles: MasterVehicle[];
   existingDownPayments: DownPaymentRecord[];
   todayDate: string;
+  assetTrackingEnabled?: boolean;
+  assetLabel?: string;
   onClose: () => void;
   onSubmit: CreateDownPaymentFn;
 }
@@ -38,6 +40,8 @@ export function CreateKasbonModal({
   vehicles,
   existingDownPayments,
   todayDate,
+  assetTrackingEnabled = false,
+  assetLabel = 'Aset & Unit',
   onClose,
   onSubmit,
 }: CreateKasbonModalProps) {
@@ -262,7 +266,11 @@ export function CreateKasbonModal({
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div
+            className={`grid grid-cols-1 ${
+              assetTrackingEnabled ? 'sm:grid-cols-2' : ''
+            } gap-3`}
+          >
             <div>
               <label
                 htmlFor="kasbon-category"
@@ -284,27 +292,29 @@ export function CreateKasbonModal({
               </select>
             </div>
 
-            <div>
-              <label
-                htmlFor="kasbon-vehicle"
-                className="block text-xs font-semibold text-slate-700 mb-1"
-              >
-                Unit Armada (Opsional)
-              </label>
-              <select
-                id="kasbon-vehicle"
-                value={vehicleId}
-                onChange={(e) => setVehicleId(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
-              >
-                <option value="">Non-unit / Umum</option>
-                {activeVehicles.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.plateNumber} — {v.unitType}
-                  </option>
-                ))}
-              </select>
-            </div>
+            {assetTrackingEnabled && (
+              <div>
+                <label
+                  htmlFor="kasbon-vehicle"
+                  className="block text-xs font-semibold text-slate-700 mb-1"
+                >
+                  {assetLabel} (Opsional)
+                </label>
+                <select
+                  id="kasbon-vehicle"
+                  value={vehicleId}
+                  onChange={(e) => setVehicleId(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                >
+                  <option value="">Non-unit / Umum</option>
+                  {activeVehicles.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.plateNumber} — {v.unitType}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

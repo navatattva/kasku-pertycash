@@ -615,7 +615,7 @@ export function RbacManagementView({
                   required
                   value={newUserEmail}
                   onChange={(e) => setNewUserEmail(e.target.value)}
-                  placeholder="email@kaskukargo.id"
+                  placeholder="email@perusahaan.id"
                   className="rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900"
                 />
                 <input

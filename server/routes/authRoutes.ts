@@ -31,6 +31,10 @@ export function registerAuthRoutes(app: Express): void {
       email: String(body.email ?? ''),
       password: String(body.password ?? ''),
       passcode: typeof body.passcode === 'string' ? body.passcode : undefined,
+      companyName:
+        typeof body.companyName === 'string' ? body.companyName : undefined,
+      industryPreset:
+        typeof body.industryPreset === 'string' ? body.industryPreset : undefined,
     });
     if (!result.ok || !result.bundle) {
       res.status(result.status ?? 400).json({ error: result.error });

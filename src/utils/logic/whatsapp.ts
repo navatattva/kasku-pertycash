@@ -26,20 +26,21 @@ export function buildRequestWhatsAppMessage(params: {
   eventType: 'new_request' | 'decision';
   request: PettyCashRequest;
   departmentName: string;
+  companyName?: string;
 }): string {
-  const { eventType, request, departmentName } = params;
+  const { eventType, request, departmentName, companyName = 'KasKu' } = params;
   const amountText = `Rp ${request.amount.toLocaleString('id-ID')}`;
   const header =
     eventType === 'new_request'
-      ? '*[KasKu Kargo] Pengajuan Petty Cash Baru*'
+      ? `*[${companyName}] Pengajuan Petty Cash Baru*`
       : request.status === 'approved'
-      ? '*[KasKu Kargo] Petty Cash DISETUJUI Direktur*'
-      : '*[KasKu Kargo] Petty Cash DITOLAK Direktur*';
+      ? `*[${companyName}] Petty Cash DISETUJUI Direktur*`
+      : `*[${companyName}] Petty Cash DITOLAK Direktur*`;
 
   const lines = [
     header,
     `No. Pengajuan: ${request.requestNumber}`,
-    `Divisi: ${departmentName}`,
+    `Unit / Divisi: ${departmentName}`,
     `Pemohon: ${request.requesterName}`,
     `Keperluan: ${request.title}`,
     `Kategori: ${request.category}${request.vehiclePlate ? ` (${request.vehiclePlate})` : ''}`,
@@ -51,22 +52,23 @@ export function buildRequestWhatsAppMessage(params: {
     lines.push(`Catatan Direktur: ${request.approval.note}`);
   }
   if (eventType === 'new_request') {
-    lines.push('Mohon review & persetujuan Direktur di dashboard KasKu Kargo.');
+    lines.push(`Mohon review & persetujuan Direktur di dashboard ${companyName}.`);
   }
   return lines.join('\n');
 }
 
 export function buildLowBalanceWhatsAppMessage(
-  metrics: DepartmentMetrics[]
+  metrics: DepartmentMetrics[],
+  companyName = 'KasKu'
 ): string {
   const lowDepts = metrics.filter(
     (m) => m.department.active !== false && m.healthStatus !== 'normal'
   );
   if (lowDepts.length === 0) {
-    return '*[KasKu Kargo] Status Kas Aman*\nSeluruh saldo kas kecil divisi kargo saat ini berada di atas batas aman.';
+    return `*[${companyName}] Status Kas Aman*\nSeluruh saldo kas kecil operasional saat ini berada di atas batas aman.`;
   }
   const lines = [
-    '*[KasKu Kargo] Peringatan Saldo Kas Menipis*',
+    `*[${companyName}] Peringatan Saldo Kas Menipis*`,
     ...lowDepts.map(
       (m) =>
         `• ${m.department.code} (${m.department.name}): Tersedia Rp ${m.availableBalance.toLocaleString('id-ID')} (Batas aman Rp ${m.department.lowBalanceThreshold.toLocaleString('id-ID')})`

@@ -13,6 +13,7 @@ import {
   canAccessTab,
   getFirstPermittedTab,
   hasPermission,
+  resolveBusinessProfile,
 } from './utils/pettycashLogic.ts';
 import { parseKasbonVerificationParams } from './utils/qrVerification.ts';
 import { AuthScreen } from './components/AuthScreen.tsx';
@@ -280,6 +281,7 @@ export default function App() {
     );
   }
 
+  const businessProfile = resolveBusinessProfile(state?.businessProfile);
   const canCreateRequest = hasPermission(userPermissions, 'requests:create');
   const canDecideRequest = hasPermission(userPermissions, 'requests:decide');
   const canTopUp = hasPermission(userPermissions, 'departments:topup');
@@ -287,6 +289,7 @@ export default function App() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex">
       <Sidebar
+        companyName={businessProfile.companyName}
         activeTab={activeTab}
         onSelectTab={handleSelectTab}
         currentUser={currentUser}
@@ -307,6 +310,8 @@ export default function App() {
         forecastModuleEnabled={state?.forecastModule?.enabled ?? false}
         fraudGuardEnabled={state?.fraudGuard?.enabled ?? true}
         whatsappModuleEnabled={state?.whatsappModule?.enabled ?? false}
+        assetTrackingEnabled={businessProfile.assetTrackingEnabled}
+        unitLabel={businessProfile.unitLabel}
         sseConnected={sseConnected}
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
@@ -326,7 +331,7 @@ export default function App() {
             </button>
             <div className="flex items-center gap-2 text-sm min-w-0">
               <span className="hidden sm:inline text-slate-400 whitespace-nowrap">
-                KasKu Kargo
+                {businessProfile.companyName}
               </span>
               <span
                 aria-hidden="true"
@@ -468,6 +473,8 @@ export default function App() {
                     currentUser={currentUser}
                     currentRoleName={currentRole.name}
                     serverTime={state.serverTime}
+                    assetTrackingEnabled={businessProfile.assetTrackingEnabled}
+                    assetLabel={businessProfile.assetLabel}
                     initialVerifyDpId={pendingVerifyKasbonId}
                     onConsumeVerifyDp={handleConsumeVerifyKasbon}
                     onCreateDownPayment={actions.createDownPayment}
@@ -528,6 +535,9 @@ export default function App() {
                     closedPeriods={state.closedPeriods ?? []}
                     defaultMonthKey={currentMonthKey}
                     taxModuleEnabled={state.taxModule.enabled}
+                    assetTrackingEnabled={businessProfile.assetTrackingEnabled}
+                    assetLabel={businessProfile.assetLabel}
+                    unitLabel={businessProfile.unitLabel}
                     userPermissions={userPermissions}
                     onPreviewReceipt={(request) =>
                       setPreviewReceiptReq(request)
@@ -615,6 +625,7 @@ export default function App() {
                     employees={state.employees}
                     categories={state.categories}
                     vehicles={state.vehicles}
+                    businessProfile={businessProfile}
                     userPermissions={userPermissions}
                     onCreateDepartment={actions.createDepartment}
                     onUpdateDepartment={actions.updateDepartment}
@@ -630,11 +641,14 @@ export default function App() {
               {activeTab === 'modules' &&
                 canAccessTab(userPermissions, 'modules') && (
                   <ModulesView
+                    businessProfile={businessProfile}
                     taxModule={state.taxModule}
                     forecastModule={state.forecastModule}
                     fraudGuard={state.fraudGuard}
                     whatsappModule={state.whatsappModule}
                     userPermissions={userPermissions}
+                    onUpdateBusinessProfile={actions.updateBusinessProfile}
+                    onApplyIndustryPreset={actions.applyIndustryPreset}
                     onUpdateTaxModule={actions.updateTaxModule}
                     onUpdateForecastModule={actions.updateForecastModule}
                     onUpdateFraudGuard={actions.updateFraudGuard}
@@ -690,6 +704,8 @@ export default function App() {
           existingRequests={state?.requests ?? []}
           taxModule={state?.taxModule ?? DEFAULT_TAX_MODULE}
           fraudGuard={state?.fraudGuard ?? DEFAULT_FRAUD_GUARD}
+          assetTrackingEnabled={businessProfile.assetTrackingEnabled}
+          assetLabel={businessProfile.assetLabel}
           onClose={() => setNewReqModalOpen(false)}
           onSubmit={actions.createRequest}
         />

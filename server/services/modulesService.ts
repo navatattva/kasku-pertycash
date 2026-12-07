@@ -1,18 +1,219 @@
 import crypto from 'node:crypto';
 import type {
+  BusinessProfileConfig,
   ColdForecastMethod,
+  Department,
   ForecastModuleConfig,
   FraudGuardConfig,
+  IndustryPresetId,
+  MasterCategory,
   TaxModuleConfig,
   WhatsAppDispatchLog,
   WhatsAppModuleConfig,
 } from '../../src/types/pettycash.ts';
 import {
   buildWhatsAppDeepLink,
+  getIndustryPreset,
   isValidIndonesianWhatsAppPhone,
+  isValidIndustryPresetId,
   normalizeWhatsAppPhone,
+  resolveBusinessProfile,
 } from '../../src/utils/pettycashLogic.ts';
 import { memoryDb, writeDbAtomically } from '../db.ts';
+
+export function updateBusinessProfileConfig(params: {
+  companyName?: string;
+  industryPreset?: IndustryPresetId;
+  unitLabel?: string;
+  assetTrackingEnabled?: boolean;
+  assetLabel?: string;
+  assetCodeLabel?: string;
+}): { ok: boolean; error?: string; businessProfile?: BusinessProfileConfig } {
+  const current = resolveBusinessProfile(memoryDb.businessProfile);
+
+  let nextName = current.companyName;
+  if (params.companyName !== undefined) {
+    const cleaned = params.companyName.trim();
+    if (cleaned.length < 2 || cleaned.length > 60) {
+      return {
+        ok: false,
+        error: 'Nama bisnis/aplikasi harus antara 2 hingga 60 karakter.',
+      };
+    }
+    nextName = cleaned;
+  }
+
+  let nextPreset = current.industryPreset;
+  if (params.industryPreset !== undefined) {
+    if (!isValidIndustryPresetId(params.industryPreset)) {
+      return { ok: false, error: 'Preset industri tidak dikenal.' };
+    }
+    nextPreset = params.industryPreset;
+  }
+
+  let nextUnitLabel = current.unitLabel;
+  if (params.unitLabel !== undefined) {
+    const cleaned = params.unitLabel.trim();
+    if (cleaned.length < 2 || cleaned.length > 30) {
+      return {
+        ok: false,
+        error: 'Label unit/divisi harus antara 2 hingga 30 karakter.',
+      };
+    }
+    nextUnitLabel = cleaned;
+  }
+
+  let nextAssetLabel = current.assetLabel;
+  if (params.assetLabel !== undefined) {
+    const cleaned = params.assetLabel.trim();
+    if (cleaned.length < 2 || cleaned.length > 35) {
+      return {
+        ok: false,
+        error: 'Label pelacakan aset harus antara 2 hingga 35 karakter.',
+      };
+    }
+    nextAssetLabel = cleaned;
+  }
+
+  let nextAssetCodeLabel = current.assetCodeLabel;
+  if (params.assetCodeLabel !== undefined) {
+    const cleaned = params.assetCodeLabel.trim();
+    if (cleaned.length < 2 || cleaned.length > 35) {
+      return {
+        ok: false,
+        error: 'Label kode aset harus antara 2 hingga 35 karakter.',
+      };
+    }
+    nextAssetCodeLabel = cleaned;
+  }
+
+  const next: BusinessProfileConfig = {
+    companyName: nextName,
+    industryPreset: nextPreset,
+    unitLabel: nextUnitLabel,
+    assetTrackingEnabled:
+      typeof params.assetTrackingEnabled === 'boolean'
+        ? params.assetTrackingEnabled
+        : current.assetTrackingEnabled,
+    assetLabel: nextAssetLabel,
+    assetCodeLabel: nextAssetCodeLabel,
+    updatedAt: new Date().toISOString(),
+  };
+
+  memoryDb.businessProfile = next;
+  writeDbAtomically(memoryDb);
+  return { ok: true, businessProfile: next };
+}
+
+export function applyIndustryPreset(params: {
+  industryPreset: IndustryPresetId;
+  companyName?: string;
+  seedCategories?: boolean;
+  seedDepartments?: boolean;
+}): {
+  ok: boolean;
+  error?: string;
+  businessProfile?: BusinessProfileConfig;
+  addedCategoriesCount?: number;
+  addedDepartmentsCount?: number;
+} {
+  if (!isValidIndustryPresetId(params.industryPreset)) {
+    return { ok: false, error: 'Preset industri tidak dikenal.' };
+  }
+
+  const preset = getIndustryPreset(params.industryPreset);
+  const current = resolveBusinessProfile(memoryDb.businessProfile);
+  const nowIso = new Date().toISOString();
+
+  const nextName =
+    typeof params.companyName === 'string' && params.companyName.trim().length >= 2
+      ? params.companyName.trim().slice(0, 60)
+      : current.companyName;
+
+  const nextProfile: BusinessProfileConfig = {
+    companyName: nextName,
+    industryPreset: preset.id,
+    unitLabel: preset.unitLabel,
+    assetTrackingEnabled: preset.assetTrackingEnabled,
+    assetLabel: preset.assetLabel,
+    assetCodeLabel: preset.assetCodeLabel,
+    updatedAt: nowIso,
+  };
+
+  let addedCategoriesCount = 0;
+  if (params.seedCategories) {
+    const existingNames = new Set(
+      memoryDb.categories.map((c) => c.name.trim().toLowerCase())
+    );
+    const existingCodes = new Set(
+      memoryDb.categories.map((c) => c.code.trim().toUpperCase())
+    );
+    for (const seedCat of preset.starterCategories) {
+      if (existingNames.has(seedCat.name.toLowerCase())) continue;
+      let code = seedCat.code.toUpperCase();
+      let suffix = 1;
+      while (existingCodes.has(code)) {
+        code = `${seedCat.code.toUpperCase().slice(0, 4)}${suffix}`;
+        suffix += 1;
+      }
+      const cat: MasterCategory = {
+        id: `cat-${preset.id}-${crypto.randomUUID().slice(0, 6)}`,
+        code,
+        name: seedCat.name,
+        requiresVehicle: false,
+        active: true,
+        updatedAt: nowIso,
+      };
+      memoryDb.categories = [...memoryDb.categories, cat];
+      existingNames.add(cat.name.toLowerCase());
+      existingCodes.add(cat.code);
+      addedCategoriesCount += 1;
+    }
+  }
+
+  let addedDepartmentsCount = 0;
+  if (params.seedDepartments) {
+    const existingNames = new Set(
+      memoryDb.departments.map((d) => d.name.trim().toLowerCase())
+    );
+    const existingCodes = new Set(
+      memoryDb.departments.map((d) => d.code.trim().toUpperCase())
+    );
+    for (const seedDept of preset.starterDepartments) {
+      if (existingNames.has(seedDept.name.toLowerCase())) continue;
+      let code = seedDept.code.toUpperCase();
+      let suffix = 1;
+      while (existingCodes.has(code)) {
+        code = `${seedDept.code.toUpperCase().slice(0, 5)}${suffix}`;
+        suffix += 1;
+      }
+      const dept: Department = {
+        id: `dept-${preset.id}-${crypto.randomUUID().slice(0, 6)}`,
+        code,
+        name: seedDept.name,
+        picName: seedDept.picName,
+        balance: seedDept.lowBalanceThreshold * 2,
+        monthlyBudget: seedDept.monthlyBudget,
+        lowBalanceThreshold: seedDept.lowBalanceThreshold,
+        active: true,
+        updatedAt: nowIso,
+      };
+      memoryDb.departments = [...memoryDb.departments, dept];
+      existingNames.add(dept.name.toLowerCase());
+      existingCodes.add(dept.code);
+      addedDepartmentsCount += 1;
+    }
+  }
+
+  memoryDb.businessProfile = nextProfile;
+  writeDbAtomically(memoryDb);
+  return {
+    ok: true,
+    businessProfile: nextProfile,
+    addedCategoriesCount,
+    addedDepartmentsCount,
+  };
+}
 
 export function updateTaxModuleConfig(params: {
   enabled?: boolean;

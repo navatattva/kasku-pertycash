@@ -1,0 +1,1198 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KasKu Kargo — Business Proposal &amp; Competitive Deck</title>
+  <style>
+    :root {
+      --emerald-950: #022c22;
+      --emerald-900: #064e3b;
+      --emerald-800: #065f46;
+      --emerald-700: #047857;
+      --emerald-600: #059669;
+      --emerald-100: #d1fae5;
+      --emerald-50: #ecfdf5;
+      --slate-950: #020617;
+      --slate-900: #0f172a;
+      --slate-700: #334155;
+      --slate-600: #475569;
+      --slate-500: #64748b;
+      --slate-300: #cbd5e1;
+      --slate-200: #e2e8f0;
+      --slate-100: #f1f5f9;
+      --slate-50: #f8fafc;
+      --amber-700: #b45309;
+      --amber-100: #fef3c7;
+      --amber-50: #fffbeb;
+      --rose-700: #be123c;
+      --rose-100: #ffe4e6;
+      --rose-50: #fff1f2;
+      --white: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0b1120;
+      color: var(--slate-900);
+      -webkit-font-smoothing: antialiased;
+      print-color-adjust: exact;
+      -webkit-print-color-adjust: exact;
+    }
+
+    /* Interactive Presentation Toolbar (Hidden in Print/PDF) */
+    .deck-toolbar {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(10px);
+      color: #f8fafc;
+      font-size: 12px;
+      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.4);
+    }
+
+    .deck-toolbar button,
+    .deck-toolbar a {
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.15s ease;
+    }
+
+    .deck-toolbar button:hover,
+    .deck-toolbar a:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .deck-toolbar button.primary,
+    .deck-toolbar a.primary {
+      background: var(--emerald-700);
+      border-color: var(--emerald-600);
+    }
+
+    .deck-toolbar button.primary:hover,
+    .deck-toolbar a.primary:hover {
+      background: var(--emerald-600);
+    }
+
+    .deck-counter {
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      padding: 0 6px;
+      color: #cbd5e1;
+    }
+
+    .deck-stage {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 24px 76px;
+      gap: 24px;
+    }
+
+    /* Slide Canvas — strictly 1280 x 720 (16:9) */
+    .slide {
+      width: 1280px;
+      height: 720px;
+      background: var(--white);
+      position: relative;
+      overflow: hidden;
+      display: none;
+      flex-direction: column;
+      border-radius: 10px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .slide.active {
+      display: flex;
+    }
+
+    .slide.show-all {
+      display: flex;
+    }
+
+    /* Typography & Helpers */
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--emerald-700);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .eyebrow::before {
+      content: '';
+      width: 18px;
+      height: 2px;
+      background: var(--emerald-700);
+      display: inline-block;
+    }
+
+    .slide-header {
+      padding: 36px 52px 18px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--slate-200);
+      flex-shrink: 0;
+    }
+
+    .slide-header h2 {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--slate-900);
+      margin-top: 6px;
+      line-height: 1.15;
+    }
+
+    .slide-header .header-sub {
+      font-size: 13px;
+      color: var(--slate-500);
+      max-width: 440px;
+      text-align: right;
+      line-height: 1.4;
+    }
+
+    .slide-body {
+      flex: 1;
+      padding: 28px 52px 24px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .slide-footer {
+      height: 38px;
+      padding: 0 52px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid var(--slate-100);
+      font-size: 11px;
+      color: var(--slate-500);
+      background: var(--slate-50);
+      flex-shrink: 0;
+    }
+
+    /* Dark Theme Slide (Cover & Closing) */
+    .slide-dark {
+      background: linear-gradient(135deg, #061814 0%, #0a2920 55%, #0f172a 100%);
+      color: #f8fafc;
+    }
+
+    .slide-dark .slide-footer {
+      background: rgba(255, 255, 255, 0.04);
+      border-top-color: rgba(255, 255, 255, 0.1);
+      color: #94a3b8;
+    }
+
+    /* Browser Screenshot Frame */
+    .app-frame {
+      background: #ffffff;
+      border: 1px solid var(--slate-200);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.12);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .app-frame-bar {
+      height: 26px;
+      background: var(--slate-100);
+      border-bottom: 1px solid var(--slate-200);
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .app-dots {
+      display: flex;
+      gap: 5px;
+    }
+
+    .app-dots span {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #cbd5e1;
+    }
+
+    .app-dots span:nth-child(1) { background: #fca5a5; }
+    .app-dots span:nth-child(2) { background: #fcd34d; }
+    .app-dots span:nth-child(3) { background: #6ee7b7; }
+
+    .app-frame-url {
+      font-size: 10px;
+      color: var(--slate-500);
+      font-family: ui-monospace, SFMono-Regular, monospace;
+    }
+
+    .app-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: top center;
+      background: #ffffff;
+      display: block;
+    }
+
+    /* Grids & Cards */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .grid-split-left {
+      display: grid;
+      grid-template-columns: 400px 1fr;
+      gap: 28px;
+      flex: 1;
+      min-height: 0;
+      align-items: center;
+    }
+
+    .grid-split-right {
+      display: grid;
+      grid-template-columns: 1fr 400px;
+      gap: 28px;
+      flex: 1;
+      min-height: 0;
+      align-items: center;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--white);
+      border: 1px solid var(--slate-200);
+      border-radius: 10px;
+      padding: 18px 20px;
+    }
+
+    .card-muted {
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: 10px;
+      padding: 16px 18px;
+    }
+
+    .card-emerald {
+      background: var(--emerald-50);
+      border: 1px solid #a7f3d0;
+      border-radius: 10px;
+      padding: 16px 18px;
+    }
+
+    .card-rose {
+      background: var(--rose-50);
+      border: 1px solid #fecdd3;
+      border-radius: 10px;
+      padding: 16px 18px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--slate-900);
+      margin-bottom: 6px;
+    }
+
+    .card-text {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--slate-600);
+    }
+
+    .bullet-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .bullet-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 13px;
+      line-height: 1.48;
+      color: var(--slate-700);
+    }
+
+    .bullet-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      background: var(--emerald-100);
+      color: var(--emerald-800);
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    /* Comparison Table */
+    table.comp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      border: 1px solid var(--slate-200);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    table.comp-table th {
+      background: var(--slate-900);
+      color: #ffffff;
+      text-align: left;
+      padding: 10px 14px;
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    table.comp-table th.col-kasku {
+      background: var(--emerald-700);
+    }
+
+    table.comp-table td {
+      padding: 8.5px 14px;
+      border-bottom: 1px solid var(--slate-200);
+      color: var(--slate-700);
+      vertical-align: middle;
+    }
+
+    table.comp-table tr:nth-child(even) td {
+      background: var(--slate-50);
+    }
+
+    table.comp-table td.col-kasku {
+      background: #f0fdf7;
+      font-weight: 600;
+      color: var(--emerald-900);
+    }
+
+    .tag-yes {
+      color: var(--emerald-700);
+      font-weight: 700;
+    }
+
+    .tag-no {
+      color: var(--slate-500);
+    }
+
+    .tag-warn {
+      color: var(--amber-700);
+      font-weight: 600;
+    }
+
+    /* Print / PDF Rendering */
+    @page {
+      size: 13.333in 7.5in;
+      margin: 0;
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+      }
+      .deck-toolbar {
+        display: none !important;
+      }
+      .deck-stage {
+        padding: 0 !important;
+        gap: 0 !important;
+        display: block !important;
+      }
+      .slide {
+        display: flex !important;
+        width: 13.333in !important;
+        height: 7.5in !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        page-break-after: always;
+        break-after: page;
+      }
+      .slide:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck-toolbar" role="navigation" aria-label="Navigasi Slide">
+    <button type="button" id="btn-prev">← Sebelumnya</button>
+    <span class="deck-counter" id="slide-counter">1 / 12</span>
+    <button type="button" id="btn-next">Berikutnya →</button>
+    <button type="button" id="btn-overview">Lihat Semua</button>
+    <a href="./KasKu-Kargo-Business-Proposal-Deck.pdf" download="KasKu-Kargo-Business-Proposal-Deck.pdf" class="primary">Unduh PDF</a>
+    <a href="./KasKu-Kargo-Business-Proposal-Deck.pptx" download="KasKu-Kargo-Business-Proposal-Deck.pptx">Unduh PPTX</a>
+    <button type="button" onclick="window.print()">Cetak</button>
+  </div>
+
+  <main class="deck-stage" id="deck-stage">
+    <!-- SLIDE 1: COVER -->
+    <section class="slide slide-dark active" data-slide="1">
+      <div style="flex:1; padding: 54px 64px; display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 42px; align-items: center;">
+        <div style="display:flex; flex-direction:column; gap:20px;">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <div style="width:42px; height:42px; border-radius:10px; background:#059669; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:20px; color:#fff;">K</div>
+            <div>
+              <div style="font-size:16px; font-weight:800; letter-spacing:-0.01em; color:#fff;">KasKu Kargo</div>
+              <div style="font-size:11px; color:#a7f3d0; letter-spacing:0.06em; text-transform:uppercase;">Petty Cash Governance &amp; Anti-Fraud Platform</div>
+            </div>
+          </div>
+
+          <h1 style="font-size:44px; font-weight:800; line-height:1.1; letter-spacing:-0.03em; color:#ffffff;">
+            Bukan Sekadar Mencatat Pengeluaran — Mengamankan Setiap Rupiah Kas Operasional.
+          </h1>
+
+          <p style="font-size:16px; line-height:1.55; color:#cbd5e1; max-width:560px;">
+            Proposal Bisnis &amp; Posisi Kompetitif <strong style="color:#fff;">KasKu Kargo</strong> terhadap aplikasi kas kecil UMKM (<span class="mono" style="color:#6ee7b7;">kaskecil.id/perbandingan</span>) untuk perusahaan logistik, armada, proyek, dan multi-divisi.
+          </p>
+
+          <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; margin-top:8px;">
+            <div style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:10px; padding:12px 14px;">
+              <div style="font-size:20px; font-weight:800; color:#34d399;">5 Layer</div>
+              <div style="font-size:11px; color:#cbd5e1; margin-top:2px;">Guard Anti-Fraud Server-Side</div>
+            </div>
+            <div style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:10px; padding:12px 14px;">
+              <div style="font-size:20px; font-weight:800; color:#34d399;">SHA-256</div>
+              <div style="font-size:11px; color:#cbd5e1; margin-top:2px;">Tamper-Evident Audit Chain</div>
+            </div>
+            <div style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:10px; padding:12px 14px;">
+              <div style="font-size:20px; font-weight:800; color:#34d399;">QR + Lock</div>
+              <div style="font-size:11px; color:#cbd5e1; margin-top:2px;">Verifikasi Kasbon &amp; Tutup Buku</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="app-frame" style="width:100%; aspect-ratio:1366/820; border-color:rgba(255,255,255,0.2); box-shadow: 0 28px 60px rgba(0,0,0,0.5);">
+          <div class="app-frame-bar" style="background:#0f172a; border-bottom-color:rgba(255,255,255,0.12);">
+            <div class="app-dots"><span></span><span></span><span></span></div>
+            <div class="app-frame-url" style="color:#94a3b8;">kaskukargo.id — Dashboard Real-Time</div>
+          </div>
+          <img src="./screenshots/01-dashboard.png" alt="Dashboard Real-Time KasKu Kargo" />
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Business Proposal · KasKu Kargo</span>
+        <span class="mono">Nov 2026 · Confidential</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: MASALAH BISNIS -->
+    <section class="slide" data-slide="2">
+      <div class="slide-header">
+        <div>
+          <span class="eyebrow">Masalah Bisnis di Lapangan</span>
+          <h2>Mengapa Pencatatan Cepat Saja Tidak Cukup?</h2>
+        </div>
+        <div class="header-sub">Perusahaan logistik &amp; multi-divisi kehilangan jutaan rupiah per bulan bukan karena telat mencatat, melainkan karena celah kontrol internal.</div>
+      </div>
+      <div class="slide-body" style="justify-content:space-between;">
+        <div class="grid-2" style="gap:20px;">
+          <div class="card-rose" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <div style="font-size:11px; font-weight:800; color:var(--rose-700); text-transform:uppercase; letter-spacing:0.08em;">Kebocoran #1 · Pecah Nota &amp; Double Billing</div>
+              <div style="font-size:18px; font-weight:800; color:var(--slate-900); margin:6px 0 8px;">Satu Struk Diklaim Berulang atau Dipecah</div>
+              <p class="card-text">Tanpa validasi nomor bukti terpusat dan deteksi jendela waktu, struk solar/tol/bongkar muat yang sama mudah diklaim ganda lewat petty cash reguler dan realisasi kasbon, atau dipecah agar lolos plafon.</p>
+            </div>
+            <div class="mono" style="margin-top:12px; padding-top:10px; border-top:1px solid #fecdd3; font-size:12px; font-weight:700; color:var(--rose-700);">Dampak: Potensi kebocoran 5%–15% dari total petty cash bulanan</div>
+          </div>
+
+          <div class="card-rose" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <div style="font-size:11px; font-weight:800; color:var(--rose-700); text-transform:uppercase; letter-spacing:0.08em;">Kebocoran #2 · Kasbon Menggantung &amp; Overdraft</div>
+              <div style="font-size:18px; font-weight:800; color:var(--slate-900); margin:6px 0 8px;">Uang Muka Menumpuk Tanpa Realisasi Struk</div>
+              <p class="card-text">Staf lapangan meminta kasbon baru sebelum uang muka lama dipertanggungjawabkan. Saldo buku terlihat besar, padahal dana efektif sudah habis terserap kasbon terbuka.</p>
+            </div>
+            <div class="mono" style="margin-top:12px; padding-top:10px; border-top:1px solid #fecdd3; font-size:12px; font-weight:700; color:var(--rose-700);">Dampak: Selisih kas &amp; piutang karyawan tak tertagih</div>
+          </div>
+
+          <div class="card-muted" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <div style="font-size:11px; font-weight:800; color:var(--amber-700); text-transform:uppercase; letter-spacing:0.08em;">Celah #3 · Bypass Otorisasi &amp; Self-Approval</div>
+              <div style="font-size:18px; font-weight:800; color:var(--slate-900); margin:6px 0 8px;">Pemisahan Wewenang Tidak Dijaga Sistem</div>
+              <p class="card-text">Aplikasi kas kecil UMKM tidak menegakkan Segregation of Duties secara kaku. Persetujuan lewat chat rawan dipalsukan, lupa alasan penolakan, atau disetujui oleh pemohon sendiri.</p>
+            </div>
+            <div class="mono" style="margin-top:12px; padding-top:10px; border-top:1px solid var(--slate-200); font-size:12px; font-weight:700; color:var(--amber-700);">Risiko: Temuan audit internal &amp; hilangnya akuntabilitas</div>
+          </div>
+
+          <div class="card-muted" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <div style="font-size:11px; font-weight:800; color:var(--amber-700); text-transform:uppercase; letter-spacing:0.08em;">Celah #4 · Tutup Buku &amp; Manipulasi Historis</div>
+              <div style="font-size:18px; font-weight:800; color:var(--slate-900); margin:6px 0 8px;">Transaksi Bulan Lalu Bisa Diubah Diam-Diam</div>
+              <p class="card-text">Tanpa Period Lock dan log audit kriptografi, angka laporan bulan lalu dapat dimodifikasi setelah tutup buku, dan selisih fisik brankas saat opname tidak tercatat rapi.</p>
+            </div>
+            <div class="mono" style="margin-top:12px; padding-top:10px; border-top:1px solid var(--slate-200); font-size:12px; font-weight:700; color:var(--amber-700);">Risiko: Laporan keuangan &amp; pajak tidak konsisten</div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>KasKu Kargo · Business Proposal</span>
+        <span class="mono">02 / 12</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: SOLUSI & DASHBOARD REAL-TIME -->
+    <section class="slide" data-slide="3">
+      <div class="slide-header">
+        <div>
+          <span class="eyebrow">Solusi KasKu Kargo</span>
+          <h2>Pusat Kendali Likuiditas &amp; Kesehatan Kas Real-Time</h2>
+        </div>
+        <div class="header-sub">Seluruh saldo divisi, dana tertahan, skor Cash Health, dan status Guard Anti-Fraud dipantau langsung dalam satu dashboard.</div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-split-left">
+          <div style="display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
+            <div class="card-emerald">
+              <div class="card-title">1. Saldo Efektif Anti-Overdraft</div>
+              <p class="card-text">Menghitung <span class="mono">Saldo Buku − (Pending + Kasbon Aktif)</span> sehingga divisi tidak pernah mencairkan dana melebihi likuiditas riil.</p>
+            </div>
+            <div class="card">
+              <div class="card-title">2. Indeks Kesehatan Kas (0–100)</div>
+              <p class="card-text">Skor komposit real-time dari kecukupan saldo vs batas minimum, serapan plafon bulanan, dan akurasi cash opname fisik.</p>
+            </div>
+            <div class="card">
+              <div class="card-title">3. Multi-Divisi &amp; Master Armada</div>
+              <p class="card-text">Pantau biaya operasional per divisi (Armada, Gudang, Pelabuhan, Kantor) dan per unit nomor polisi truk.</p>
+            </div>
+            <div class="card">
+              <div class="card-title">4. Sinkronisasi Real-Time (SSE)</div>
+              <p class="card-text">Perubahan approval, top-up, dan saldo langsung terbarui di layar direktur &amp; admin tanpa perlu refresh manual.</p>
+            </div>
+          </div>
+          <div class="app-frame">
+            <div class="app-frame-bar">
+              <div class="app-dots"><span></span><span></span><span></span></div>
+              <div class="app-frame-url">Screenshot Langsung · Dashboard Real-Time</div>
+            </div>
+            <img src="./screenshots/01-dashboard.png" alt="Dashboard Real-Time KasKu" />
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>KasKu Kargo · Business Proposal</span>
+        <span class="mono">03 / 12</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: APPROVAL & ANTI-FRAUD GUARD -->
+    <section class="slide" data-slide="4">
+      <div class="slide-header">
+        <div>
+          <span class="eyebrow">Kontrol Pengeluaran &amp; Anti-Fraud</span>
+          <h2>Approval Direktur 1-Tahap + Guard Anti-Fraud Server-Side</h2>
+        </div>
+        <div class="header-sub">Aturan pengamanan divalidasi langsung di backend sebelum transaksi disimpan—bukan sekadar peringatan kosmetik.</div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2" style="gap:22px; align-items:stretch;">
+          <div style="display:flex; flex-direction:column; gap:14px;">
+            <div class="app-frame" style="height:375px;">
+              <div class="app-frame-bar">
+                <div class="app-dots"><span></span><span></span><span></span></div>
+                <div class="app-frame-url">Antrean Approval Direktur + Flag Peringatan Fraud</div>
+              </div>
+              <img src="./screenshots/02-approvals.png" alt="Approval Direktur" />
+            </div>
+            <div class="card-muted">
+              <div class="card-title">Alasan Keputusan Terstandar &amp; Segregation of Duties</div>
+              <p class="card-text">Pemohon tidak dapat menyetujui klaim miliknya sendiri. Penolakan wajib disertai alasan yang terekam permanen dalam rantai audit.</p>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:14px;">
+            <div class="app-frame" style="height:375px;">
+              <div class="app-frame-bar">
+                <div class="app-dots"><span></span><span></span><span></span></div>
+                <div class="app-frame-url">Konfigurasi Aturan &amp; Daftar Anomali Guard Anti-Fraud</div>
+              </div>
+              <img src="./screenshots/06-fraud-guard.png" alt="Guard Anti-Fraud" />
+            </div>
+            <div class="card-emerald">
+              <div class="card-title">5 Lapis Proteksi Otomatis Guard Anti-Fraud</div>
+              <p class="card-text"><strong>Wajib Foto Nota</strong> · <strong>Blokir No. Struk Duplikat</strong> · <strong>Deteksi Pecah Nota (48 jam)</strong> · <strong>Klaim Armada Kembar</strong> · <strong>Batas Plafon Tunggal</strong>.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>KasKu Kargo · Business Proposal</span>
+        <span class="mono">04 / 12</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: KASBON + QR CODE VERIFIKASI -->
+    <section class="slide" data-slide="5">
+      <div class="slide-header">
+        <div>
+          <span class="eyebrow">Siklus Uang Muka Lapangan</span>
+          <h2>Manajemen Kasbon, Realisasi Struk &amp; QR Code Verifikasi</h2>
+        </div>
+        <div class="header-sub">Menutup celah uang muka tak bertuan dengan tautan QR verifikasi unik yang terhubung langsung ke detail dan foto struk.</div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-split-right">
+          <div class="app-frame">
+            <div class="app-frame-bar">
+              <div class="app-dots"><span></span><span></span><span></span></div>
+              <div class="app-frame-url">Verifikasi Struk &amp; QR Code Kasbon (KSB-202611-001)</div>
+            </div>
+            <img src="./screenshots/03-kasbon-qr.png" alt="QR Code Verifikasi Kasbon" />
+          </div>
+          <div style="display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
+            <div class="card">
+              <div class="card-title">Siklus Lengkap 4 Status</div>
+              <p class="card-text"><span class="mono">Pending → Open/Dicairkan → Settled/Realisasi</span>. Dana kasbon aktif langsung mencadangkan saldo divisi agar tidak terjadi double spend.</p>
+            </div>
+            <div class="card-rose">
+              <div class="card-title">Anti-Penumpukan Kasbon</div>
+              <p class="card-text">Sistem memblokir pengajuan kasbon baru apabila karyawan yang sama masih memiliki kasbon berstatus <em>Open</em> atau <em>Pending</em>.</p>
+            </div>
+            <div class="card">
+              <div class="card-title">Hitung Selisih Otomatis</div>
+              <p class="card-text">Saat realisasi struk diinput, selisih <strong>Sisa Kembali (+Masuk Kas)</strong> atau <strong>Kurang Bayar (Reimburse)</strong> dihitung otomatis ke buku mutasi.</p>
+            </div>
+            <div class="card-emerald">
+              <div class="card-title">QR Code Verifikasi Instan</div>
+              <p class="card-text">Setiap kasbon menghasilkan QR Code &amp; tautan langsung untuk memverifikasi keaslian struk, nominal, dan otorisator Direktur (bisa diunduh/dibagikan).</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>KasKu Kargo · Business Proposal</span>
+        <span class="mono">05 / 12</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: DAILY CLOSING & PERIOD LOCK -->
+    <section class="slide" data-slide="6">
+      <div class="slide-header">
+        <div>
+          <span class="eyebrow">Disiplin Tutup Buku</span>
+          <h2>Tutup Kas Harian &amp; Kunci Periode dengan Panel Daftar Pending</h2>
+        </div>
+        <div class="header-sub">Menjaga integritas laporan bulanan dengan validasi ketat dan UX cepat untuk melacak pengajuan yang belum tertutup.</div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-split-left">
+          <div style="display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
+            <div class="card">
+              <div class="card-title">Rekonsiliasi Harian &amp; Cash Opname</div>
+              <p class="card-text">Membandingkan saldo awal, kas masuk/keluar harian, posisi kasbon open, dan hitung fisik uang tunai. Kekurangan fisik wajib diisi keterangannya.</p>
+            </div>
+            <div class="card">
+              <div class="card-title">Period Lock Server-Enforced</div>
+              <p class="card-text">Setelah periode dikunci (mis. <span class="mono">2026-09</span>), server menolak seluruh pengajuan, top-up, atau edit pada bulan tersebut.</p>
+            </div>
+            <div class="card-emerald">
+              <div class="card-title">Modal Ekspansi Samping Daftar Pending</div>
+              <p class="card-text">Saat tutup buku ditolak karena masih ada pengajuan/kasbon pending, user cukup <strong>1 klik expand ke samping</strong> untuk melihat daftar item beserta tombol buka langsung ke Approval atau Kasbon.</p>
+            </div>
+          </div>
+          <div class="app-frame">
+            <div class="app-frame-bar">
+              <div class="app-dots"><span></span><span></span><span></span></div>
+              <div class="app-frame-url">Tutup Buku &amp; Kunci Periode — Panel Ekspansi Daftar Belum Tertutup</div>
+            </div>
+            <img src="./screenshots/04-closing-expanded.png" alt="Modal Tutup Buku Expand" />
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>KasKu Kargo · Business Proposal</span>
+        <span class="mono">06 / 12</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 7: AUDIT TRAIL SHA-256 & KEAMANAN -->
+    <section class="slide" data-slide="7">
+      <div class="slide-header">
+        <div>
+          <span class="eyebrow">Keamanan &amp; Kepatuhan Audit</span>
+          <h2>Audit Trail Berantai SHA-256 &amp; RBAC Dinamis</h2>
+        </div>
+        <div class="header-sub">Dirancang untuk standar pemeriksaan keuangan dan keamanan aplikasi modern tanpa celah modifikasi diam-diam.</div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-split-right">
+          <div class="app-frame">
+            <div class="app-frame-bar">
+              <div class="app-dots"><span></span><span></span><span></span></div>
+              <div class="app-frame-url">Log Aktivitas &amp; Rantai Hash SHA-256 Terverifikasi</div>
+            </div>
+            <img src="./screenshots/05-audit-sha256.png" alt="Audit Log SHA-256" />
+          </div>
+          <div style="display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
+            <div class="card-emerald">
+              <div class="card-title">Tamper-Evident SHA-256 Chain</div>
+              <p class="card-text">Setiap entri log mengikat hash entri sebelumnya. Perubahan 1 rupiah nominal, waktu, atau penghapusan baris langsung memutus rantai verifikasi.</p>
+            </div>
+            <div class="card">
+              <div class="card-title">RBAC Granular &amp; Proteksi Super Admin</div>
+              <p class="card-text">Atur role kustom (Admin Kas, Finance, Auditor, Manager) dengan izin detail per aksi (`view`, `create`, `approve`, `export`, `manage`).</p>
+            </div>
+            <div class="card">
+              <div class="card-title">Refresh Token Rotation &amp; Anti-Bruteforce</div>
+              <p class="card-text">Token sesi dirotasi sekali pakai dengan deteksi pencurian token, rate limiter adaptif, dan pencabutan sesi instan dari dashboard.</p>
+            </div>
+            <div class="card">
+              <div class="card-title">Ekspor CSV Anti Formula-Injection</div>
+              <p class="card-text">Seluruh ekspor audit dan buku mutasi otomatis menetralkan karakter berbahaya Excel (<span class="mono">= + - @</span>).</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>KasKu Kargo · Business Proposal</span>
+        <span class="mono">07 / 12</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 8: PUSAT MODUL OPSIONAL -->
+    <section class="slide" data-slide="8">
+      <div class="slide-header">
+        <div>
+          <span class="eyebrow">Arsitektur Modular</span>
+          <h2>Pusat Modul Opsional: Pajak, Forecast &amp; WhatsApp Gateway</h2>
+        </div>
+        <div class="header-sub">Aktifkan fitur lanjutan bertahap sesuai kesiapan SOP perusahaan tanpa membingungkan tim operasional di hari pertama.</div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-split-left">
+          <div style="display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
+            <div class="card">
+              <div class="card-title">Modul Pajak Indonesia</div>
+              <p class="card-text">Hitung otomatis <strong>PPN 11%</strong>, <strong>PPh 23 (2%)</strong>, dan <strong>PPh 21</strong> dalam bilangan bulat Rupiah dengan pemisahan nilai bruto vs kas bersih dicairkan.</p>
+            </div>
+            <div class="card">
+              <div class="card-title">Forecast &amp; Cold-Start Cash Runway</div>
+              <p class="card-text">Menghitung rata-rata <em>burn-rate</em> harian untuk memproyeksikan sisa hari ketahanan kas &amp; rekomendasi top-up—tetap aman meski histori awal masih nol.</p>
+            </div>
+            <div class="card">
+              <div class="card-title">Notifikasi WhatsApp Direktur</div>
+              <p class="card-text">Menyusun format pesan ringkasan pengajuan, approval, dan peringatan saldo menipis via token gateway server maupun deep-link <span class="mono">wa.me</span>.</p>
+            </div>
+            <div class="card-emerald">
+              <div class="card-title">Backend Fleksibel: PostgreSQL (Neon) / Docker</div>
+              <p class="card-text">Mendukung Neon PostgreSQL &amp; deployment container mandiri sehingga perusahaan memiliki 100% kedaulatan atas database dan arsip nota.</p>
+            </div>
+          </div>
+          <div class="app-frame">
+            <div class="app-frame-bar">
+              <div class="app-dots"><span></span><span></span><span></span></div>
+              <div class="app-frame-url">Pusat Modul Tambahan &amp; Pengendalian KasKu Kargo</div>
+            </div>
+            <img src="./screenshots/07-modules.png" alt="Pusat Modul Opsional" />
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>KasKu Kargo · Business Proposal</span>
+        <span class="mono">08 / 12</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 9: PERBANDINGAN KOMPETITOR -->
+    <section class="slide" data-slide="9">
+      <div class="slide-header">
+        <div>
+          <span class="eyebrow">Analisis Kompetitif · Referensi kaskecil.id/perbandingan</span>
+          <h2>Head-to-Head: KasKu Kargo vs. KasKecil.id &amp; Alternatif Lain</h2>
+        </div>
+        <div class="header-sub">KasKecil.id fokus mempercepat input UMKM lewat chat &amp; OCR; KasKu menegakkan kontrol internal, kasbon, &amp; audit korporasi.</div>
+      </div>
+      <div class="slide-body" style="justify-content:space-between; gap:14px;">
+        <table class="comp-table">
+          <thead>
+            <tr>
+              <th style="width:27%;">Kapabilitas &amp; Kontrol</th>
+              <th class="col-kasku" style="width:27%;">KasKu Kargo</th>
+              <th style="width:24%;">KasKecil.id (Premium Rp 149rb/bln)</th>
+              <th style="width:22%;">BukuKas / Excel / Majoo</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Target Segmen</strong></td>
+              <td class="col-kasku">Logistik, Armada, Multi-Divisi &amp; SME+</td>
+              <td>UMKM &amp; Toko Kecil</td>
+              <td>Manual / Kasir POS Retail</td>
+            </tr>
+            <tr>
+              <td><strong>Approval Workflow &amp; Anti Self-Approval</strong></td>
+              <td class="col-kasku"><span class="tag-yes">✓</span> Wajib Otorisasi + Blokir Self-Approval</td>
+              <td><span class="tag-no">✕</span> Tidak fokus pada approval kontrol</td>
+              <td><span class="tag-no">✕</span> Tidak ada</td>
+            </tr>
+            <tr>
+              <td><strong>Guard Anti-Fraud (Pecah Nota &amp; Double Billing)</strong></td>
+              <td class="col-kasku"><span class="tag-yes">✓</span> Split Claim, Armada &amp; No. Nota Ganda</td>
+              <td><span class="tag-no">✕</span> Tidak tersedia</td>
+              <td><span class="tag-no">✕</span> Rawan manipulasi</td>
+            </tr>
+            <tr>
+              <td><strong>Siklus Kasbon, Selisih &amp; QR Verifikasi</strong></td>
+              <td class="col-kasku"><span class="tag-yes">✓</span> Penuh + Cegah Kasbon Ganda + QR</td>
+              <td><span class="tag-no">✕</span> Tidak ada modul kasbon khusus</td>
+              <td><span class="tag-no">✕</span> Catatan manual terpisah</td>
+            </tr>
+            <tr>
+              <td><strong>Cash Opname Fisik &amp; Period Lock Bulanan</strong></td>
+              <td class="col-kasku"><span class="tag-yes">✓</span> Server-Enforced + Panel Pending</td>
+              <td><span class="tag-no">✕</span> Tidak tersedia</td>
+              <td><span class="tag-no">✕</span> Rawan backdating</td>
+            </tr>
+            <tr>
+              <td><strong>Audit Trail SHA-256 &amp; RBAC Granular</strong></td>
+              <td class="col-kasku"><span class="tag-yes">✓</span> Hash-Chained + Token Rotation</td>
+              <td><span class="tag-warn">~</span> Log &amp; role dasar (Kasir/Admin/Owner)</td>
+              <td><span class="tag-no">✕</span> Tidak ada</td>
+            </tr>
+            <tr>
+              <td><strong>Pajak Indonesia (PPN/PPh) &amp; Cash Runway</strong></td>
+              <td class="col-kasku"><span class="tag-yes">✓</span> Terintegrasi di Pusat Modul</td>
+              <td><span class="tag-no">✕</span> Tidak tersedia</td>
+              <td><span class="tag-no">✕</span> Rumus manual</td>
+            </tr>
+            <tr>
+              <td><strong>Bot Chat &amp; Scan Struk AI (OCR)</strong></td>
+              <td class="col-kasku"><span class="tag-warn">~</span> Notifikasi WA Server (OCR di Tahap 2)</td>
+              <td><span class="tag-yes">✓</span> WA/Telegram Bot + OCR AI + Voice</td>
+              <td><span class="tag-no">✕</span> Tidak ada</td>
+            </tr>
+            <tr>
+              <td><strong>Kedaulatan Data &amp; Private Hosting</strong></td>
+              <td class="col-kasku"><span class="tag-yes">✓</span> Opsi Dedicated Postgres / Docker</td>
+              <td><span class="tag-no">✕</span> Shared Cloud SaaS Multi-Tenant</td>
+              <td><span class="tag-warn">~</span> File lokal / SaaS POS</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="card-emerald" style="padding:12px 18px; display:flex; align-items:center; justify-content:space-between; gap:20px;">
+          <div style="font-size:13px; color:var(--emerald-950); font-weight:600;">
+            <strong>Kesimpulan Strategis:</strong> KasKecil.id cocok untuk kecepatan catat UMKM; <strong>KasKu</strong> memenangkan segmen perusahaan yang membutuhkan <em>pencegahan kebocoran kas, akuntabilitas divisi/armada, dan kesiapan audit.</em>
+          </div>
+          <span class="mono" style="background:var(--emerald-700); color:#fff; padding:6px 12px; border-radius:6px; font-size:11px; font-weight:700; white-space:nowrap;">High-Control Positioning</span>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>KasKu Kargo · Competitive Analysis</span>
+        <span class="mono">09 / 12</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 10: MODEL BISNIS, HARGA & ROI -->
+    <section class="slide" data-slide="10">
+      <div class="slide-header">
+        <div>
+          <span class="eyebrow">Model Bisnis &amp; Skema Harga</span>
+          <h2>Penetapan Harga Berbasis Nilai &amp; Return on Investment (ROI)</h2>
+        </div>
+        <div class="header-sub">Dirancang dengan skema Managed Cloud (SaaS) dan Dedicated Private Server untuk kebutuhan korporasi.</div>
+      </div>
+      <div class="slide-body" style="justify-content:space-between;">
+        <div class="grid-3" style="align-items:stretch;">
+          <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <div style="font-size:11px; font-weight:700; color:var(--slate-500); text-transform:uppercase; letter-spacing:0.08em;">Paket 1 · SME Operasional</div>
+              <div style="font-size:20px; font-weight:800; color:var(--slate-900); margin-top:4px;">Growth Control</div>
+              <div style="margin:12px 0; padding-bottom:12px; border-bottom:1px solid var(--slate-200);">
+                <span class="mono" style="font-size:28px; font-weight:800; color:var(--emerald-700);">Rp 490.000</span>
+                <span style="font-size:12px; color:var(--slate-500);"> / bulan (atau Rp 4,9 jt/thn)</span>
+              </div>
+              <ul class="bullet-list">
+                <li><span class="bullet-dot">✓</span><span>Hingga 3 Divisi &amp; 20 Akun User</span></li>
+                <li><span class="bullet-dot">✓</span><span>Approval Direktur &amp; Kasbon + QR Code</span></li>
+                <li><span class="bullet-dot">✓</span><span>Cash Opname, Daily Closing &amp; Period Lock</span></li>
+                <li><span class="bullet-dot">✓</span><span>Audit Trail SHA-256 &amp; Ekspor CSV Aman</span></li>
+              </ul>
+            </div>
+            <div style="margin-top:14px; font-size:11px; color:var(--slate-500);">Cocok untuk cabang tunggal, distributor, atau armada kecil-menengah.</div>
+          </div>
+
+          <div class="card-emerald" style="display:flex; flex-direction:column; justify-content:space-between; border-width:2px; border-color:var(--emerald-600);">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:11px; font-weight:800; color:var(--emerald-800); text-transform:uppercase; letter-spacing:0.08em;">Paket 2 · Rekomendasi</span>
+                <span style="background:var(--emerald-700); color:#fff; font-size:10px; font-weight:700; padding:3px 8px; border-radius:4px;">POPULER</span>
+              </div>
+              <div style="font-size:20px; font-weight:800; color:var(--slate-900); margin-top:4px;">Enterprise Ops</div>
+              <div style="margin:12px 0; padding-bottom:12px; border-bottom:1px solid #a7f3d0;">
+                <span class="mono" style="font-size:28px; font-weight:800; color:var(--emerald-800);">Rp 1.250.000</span>
+                <span style="font-size:12px; color:var(--slate-600);"> / bulan (atau Rp 12,5 jt/thn)</span>
+              </div>
+              <ul class="bullet-list">
+                <li><span class="bullet-dot">✓</span><span><strong>Unlimited Divisi, Armada &amp; User</strong></span></li>
+                <li><span class="bullet-dot">✓</span><span>Guard Anti-Fraud Penuh (Split Claim &amp; Plafon)</span></li>
+                <li><span class="bullet-dot">✓</span><span>Modul Pajak Indonesia + Forecast Runway</span></li>
+                <li><span class="bullet-dot">✓</span><span>WhatsApp Gateway &amp; RBAC Kustom Granular</span></li>
+              </ul>
+            </div>
+            <div style="margin-top:14px; font-size:11px; color:var(--emerald-900); font-weight:600;">Managed Cloud + Backup Harian PostgreSQL</div>
+          </div>
+
+          <div class="card" style="background:var(--slate-900); border-color:var(--slate-700); color:#fff; display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <div style="font-size:11px; font-weight:700; color:#6ee7b7; text-transform:uppercase; letter-spacing:0.08em;">Paket 3 · Korporasi</div>
+              <div style="font-size:20px; font-weight:800; color:#fff; margin-top:4px;">Private / Self-Hosted</div>
+              <div style="margin:12px 0; padding-bottom:12px; border-bottom:1px solid rgba(255,255,255,0.14);">
+                <span class="mono" style="font-size:26px; font-weight:800; color:#34d399;">Rp 7,5–15 jt</span>
+                <span style="font-size:12px; color:#cbd5e1;"> setup (Maintenance Rp 1 jt/bln)</span>
+              </div>
+              <ul class="bullet-list">
+                <li style="color:#e2e8f0;"><span class="bullet-dot">✓</span><span>Deploy di server / domain klien (Docker + Postgres)</span></li>
+                <li style="color:#e2e8f0;"><span class="bullet-dot">✓</span><span>100% Kepemilikan Data &amp; Arsip Foto Nota</span></li>
+                <li style="color:#e2e8f0;"><span class="bullet-dot">✓</span><span>Migrasi Data Master &amp; Kustomisasi SOP</span></li>
+                <li style="color:#e2e8f0;"><span class="bullet-dot">✓</span><span>Pelatihan Tim Keuangan &amp; Direktur</span></li>
+              </ul>
+            </div>
+            <div style="margin-top:14px; font-size:11px; color:#94a3b8;">Ideal untuk grup logistik, perusahaan audit-ketat &amp; multi-PT.</div>
+          </div>
+        </div>
+
+        <div class="card-muted" style="display:grid; grid-template-columns:1fr 1fr; gap:24px; align-items:center;">
+          <div>
+            <div class="card-title">Simulasi ROI Cepat untuk Klien</div>
+            <p class="card-text">Jika rata-rata petty cash operasional perusahaan sebesar <strong>Rp 50.000.000/bulan</strong> dan kebocoran (pecah nota, klaim ganda, selisih kasbon) hanya <strong>3%</strong> = <strong>Rp 1.500.000/bulan</strong>.</p>
+          </div>
+          <div style="background:var(--white); border:1px solid var(--slate-200); border-radius:8px; padding:12px 16px; display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <div style="font-size:11px; color:var(--slate-500); font-weight:600;">Penghematan Bersih vs Biaya Enterprise</div>
+              <div style="font-size:14px; font-weight:700; color:var(--slate-900); margin-top:2px;">1 kali cegah fraud = langsung balik modal</div>
+            </div>
+            <div class="mono" style="font-size:20px; font-weight:800; color:var(--emerald-700);">ROI &gt; 120%</div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>KasKu Kargo · Business Model &amp; ROI</span>
+        <span class="mono">10 / 12</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 11: IMPLEMENTASI 7 HARI & ROADMAP -->
+    <section class="slide" data-slide="11">
+      <div class="slide-header">
+        <div>
+          <span class="eyebrow">Eksekusi &amp; Roadmap Produk</span>
+          <h2>Go-Live Klien dalam 7 Hari &amp; Penguatan UX Tahap Lanjut</h2>
+        </div>
+        <div class="header-sub">Fondasi kontrol &amp; anti-fraud sudah siap produksi; pengembangan berikutnya melengkapi kenyamanan input otomatis.</div>
+      </div>
+      <div class="slide-body" style="justify-content:center; gap:36px;">
+        <div>
+          <div style="font-size:13px; font-weight:700; color:var(--slate-900); margin-bottom:14px;">Rencana Implementasi Klien Baru (7 Hari Kerja)</div>
+          <div class="grid-4">
+            <div class="card-muted">
+              <div class="mono" style="font-size:12px; font-weight:800; color:var(--emerald-700);">HARI 1–2</div>
+              <div class="card-title" style="margin-top:4px;">Setup &amp; Keamanan</div>
+              <p class="card-text">Provisioning PostgreSQL (Neon)/Docker, SSL domain, setup akun Direktur Super Admin, &amp; konfigurasi role RBAC.</p>
+            </div>
+            <div class="card-muted">
+              <div class="mono" style="font-size:12px; font-weight:800; color:var(--emerald-700);">HARI 3–4</div>
+              <div class="card-title" style="margin-top:4px;">Master &amp; SOP Limit</div>
+              <p class="card-text">Import divisi, pagu bulanan, karyawan, kategori biaya, nopol armada, serta kalibrasi aturan Guard Anti-Fraud.</p>
+            </div>
+            <div class="card-muted">
+              <div class="mono" style="font-size:12px; font-weight:800; color:var(--emerald-700);">HARI 5–6</div>
+              <div class="card-title" style="margin-top:4px;">Simulasi &amp; Training</div>
+              <p class="card-text">Uji coba end-to-end: ajukan klaim, approval, kasbon + scan QR, cash opname, hingga tutup buku periode.</p>
+            </div>
+            <div class="card-emerald">
+              <div class="mono" style="font-size:12px; font-weight:800; color:var(--emerald-800);">HARI 7</div>
+              <div class="card-title" style="margin-top:4px;">Go-Live Operasional</div>
+              <p class="card-text">Input saldo awal resmi per divisi, aktifkan monitoring harian, dan pendampingan pasca-rilis.</p>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:13px; font-weight:700; color:var(--slate-900); margin-bottom:12px;">Roadmap Penguatan Kompetitif (Menutup Keunggulan UX Kompetitor)</div>
+          <div class="grid-3">
+            <div class="card-emerald">
+              <div style="font-size:11px; font-weight:800; color:var(--emerald-800);">FASE 1 · LIVE SEKARANG</div>
+              <div class="card-title" style="margin-top:4px;">Full Governance Core</div>
+              <p class="card-text">Approval, Kasbon + QR, Guard Anti-Fraud, Daily/Monthly Closing, Audit SHA-256, Pajak, Forecast, RBAC, &amp; Neon Postgres.</p>
+            </div>
+            <div class="card">
+              <div style="font-size:11px; font-weight:800; color:var(--amber-700);">FASE 2 · QUICK-WIN UX</div>
+              <div class="card-title" style="margin-top:4px;">Auto-Fill OCR Struk + Validasi</div>
+              <p class="card-text">Ekstraksi otomatis nominal, tanggal, dan nomor referensi saat unggah foto struk—langsung dicek ke mesin anti double billing.</p>
+            </div>
+            <div class="card">
+              <div style="font-size:11px; font-weight:800; color:var(--slate-500);">FASE 3 · EKSPANSI LAPANGAN</div>
+              <div class="card-title" style="margin-top:4px;">WhatsApp Quick-Submit &amp; Approve</div>
+              <p class="card-text">Driver kirim draft klaim via WhatsApp &amp; Direktur menyetujui lewat tautan terautentikasi tanpa melepas aturan anti-fraud.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>KasKu Kargo · Implementation &amp; Roadmap</span>
+        <span class="mono">11 / 12</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 12: PENUTUP & CALL TO ACTION -->
+    <section class="slide slide-dark" data-slide="12">
+      <div style="flex:1; padding: 58px 64px; display:flex; flex-direction:column; justify-content:space-between;">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div style="width:38px; height:38px; border-radius:9px; background:#059669; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:18px; color:#fff;">K</div>
+          <span style="font-size:15px; font-weight:700; color:#a7f3d0;">KasKu Kargo · Next Steps</span>
+        </div>
+
+        <div style="max-width:860px;">
+          <h2 style="font-size:44px; font-weight:800; line-height:1.12; letter-spacing:-0.025em; color:#ffffff;">
+            Amankan Kas Operasional Anda Mulai Minggu Ini.
+          </h2>
+          <p style="font-size:17px; line-height:1.6; color:#cbd5e1; margin-top:18px;">
+            Jangan tunggu sampai selisih kasbon atau nota fiktif menumpuk di akhir tahun buku. Jadwalkan sesi <strong style="color:#fff;">Demo Langsung (20 menit)</strong> dan uji coba <strong style="color:#6ee7b7;">Pilot 14 Hari</strong> menggunakan data divisi &amp; armada Anda sendiri.
+          </p>
+        </div>
+
+        <div class="grid-3" style="gap:18px;">
+          <div style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.14); border-radius:10px; padding:18px 20px;">
+            <div class="mono" style="font-size:11px; color:#6ee7b7; font-weight:700;">LANGKAH 01</div>
+            <div style="font-size:16px; font-weight:700; color:#fff; margin:4px 0;">Demo &amp; Audit Kebutuhan</div>
+            <div style="font-size:12.5px; color:#cbd5e1; line-height:1.45;">Tinjau alur petty cash, kasbon, &amp; aturan plafon yang berlaku saat ini di perusahaan Anda.</div>
+          </div>
+          <div style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.14); border-radius:10px; padding:18px 20px;">
+            <div class="mono" style="font-size:11px; color:#6ee7b7; font-weight:700;">LANGKAH 02</div>
+            <div style="font-size:16px; font-weight:700; color:#fff; margin:4px 0;">Pilot 14 Hari (1–2 Divisi)</div>
+            <div style="font-size:12.5px; color:#cbd5e1; line-height:1.45;">Jalankan paralel bersama tim admin &amp; direktur untuk membuktikan efektivitas Guard Anti-Fraud.</div>
+          </div>
+          <div style="background:#047857; border:1px solid #10b981; border-radius:10px; padding:18px 20px;">
+            <div class="mono" style="font-size:11px; color:#d1fae5; font-weight:700;">LANGKAH 03</div>
+            <div style="font-size:16px; font-weight:700; color:#fff; margin:4px 0;">Go-Live Penuh 7 Hari</div>
+            <div style="font-size:12.5px; color:#ecfdf5; line-height:1.45;">Pilih paket Managed Cloud atau Private Self-Hosted sesuai kebijakan IT &amp; keuangan perusahaan.</div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>KasKu Kargo — Petty Cash Governance, Kasbon QR &amp; Anti-Fraud System</span>
+        <span class="mono">12 / 12 · Terima Kasih</span>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const counter = document.getElementById('slide-counter');
+      const btnPrev = document.getElementById('btn-prev');
+      const btnNext = document.getElementById('btn-next');
+      const btnOverview = document.getElementById('btn-overview');
+      const stage = document.getElementById('deck-stage');
+      let current = 0;
+      let showAll = false;
+
+      function updateView() {
+        slides.forEach((s, i) => {
+          s.classList.toggle('active', !showAll && i === current);
+          s.classList.toggle('show-all', showAll);
+        });
+        counter.textContent = showAll
+          ? `Semua (${slides.length})`
+          : `${current + 1} / ${slides.length}`;
+        btnOverview.textContent = showAll ? 'Mode Slide' : 'Lihat Semua';
+      }
+
+      function go(delta) {
+        if (showAll) showAll = false;
+        current = (current + delta + slides.length) % slides.length;
+        updateView();
+      }
+
+      btnPrev.addEventListener('click', () => go(-1));
+      btnNext.addEventListener('click', () => go(1));
+      btnOverview.addEventListener('click', () => {
+        showAll = !showAll;
+        updateView();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
+          e.preventDefault();
+          go(1);
+        } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+          e.preventDefault();
+          go(-1);
+        }
+      });
+
+      function fitToViewport() {
+        if (window.matchMedia('print').matches) return;
+        const vw = window.innerWidth - 48;
+        const vh = window.innerHeight - 100;
+        const scale = Math.min(1, vw / 1280, vh / 720);
+        slides.forEach((s) => {
+          s.style.transform = showAll ? 'scale(0.75)' : `scale(${scale})`;
+          s.style.transformOrigin = 'center center';
+        });
+        stage.style.gap = showAll ? '0px' : '24px';
+      }
+
+      window.addEventListener('resize', fitToViewport);
+      updateView();
+      fitToViewport();
+    })();
+  </script>
+</body>
+</html>

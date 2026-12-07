@@ -61,7 +61,10 @@ interface SidebarProps {
   forecastModuleEnabled: boolean;
   fraudGuardEnabled: boolean;
   whatsappModuleEnabled: boolean;
+  assetTrackingEnabled?: boolean;
   sseConnected: boolean;
+  companyName?: string;
+  unitLabel?: string;
   mobileOpen: boolean;
   onCloseMobile: () => void;
 }
@@ -104,7 +107,10 @@ export function Sidebar({
   forecastModuleEnabled,
   fraudGuardEnabled,
   whatsappModuleEnabled,
+  assetTrackingEnabled = false,
   sseConnected,
+  companyName = 'KasKu',
+  unitLabel = 'Divisi',
   mobileOpen,
   onCloseMobile,
 }: SidebarProps) {
@@ -147,7 +153,8 @@ export function Sidebar({
       : []),
   ];
 
-  const activeModuleCount = activeModules.length;
+  const activeModuleCount =
+    activeModules.length + (assetTrackingEnabled ? 1 : 0);
 
   const rawGroups: NavGroupDef[] = [
     {
@@ -156,7 +163,7 @@ export function Sidebar({
         { id: 'dashboard', label: 'Dashboard Real-Time', icon: LayoutDashboard },
         { id: 'approvals', label: 'Approval Direktur', icon: CheckSquare },
         { id: 'down-payments', label: 'Kasbon & Realisasi', icon: Banknote },
-        { id: 'departments', label: 'Saldo Divisi Kargo', icon: Building2 },
+        { id: 'departments', label: `Saldo ${unitLabel}`, icon: Building2 },
         { id: 'closing', label: 'Tutup Kas & Periode', icon: Lock },
       ],
     },
@@ -201,10 +208,10 @@ export function Sidebar({
         <div className="flex items-center justify-between px-5 h-16 shrink-0 border-b border-slate-200">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-700 text-white font-semibold text-sm">
-              K
+              {companyName.trim().charAt(0).toUpperCase() || 'K'}
             </div>
-            <span className="font-display text-base font-bold tracking-tight text-slate-900 whitespace-nowrap">
-              KasKu Kargo
+            <span className="font-display text-base font-bold tracking-tight text-slate-900 truncate">
+              {companyName}
             </span>
           </div>
           <button
@@ -284,7 +291,7 @@ export function Sidebar({
                               : 'text-slate-400'
                           }`}
                         >
-                          {activeModuleCount}/4
+                          {activeModuleCount}/5
                         </span>
                       )}
                     </button>

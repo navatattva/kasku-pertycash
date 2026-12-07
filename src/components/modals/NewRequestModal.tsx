@@ -37,6 +37,8 @@ export interface NewRequestModalProps {
   existingRequests: PettyCashRequest[];
   taxModule: TaxModuleConfig;
   fraudGuard: FraudGuardConfig;
+  assetTrackingEnabled?: boolean;
+  assetLabel?: string;
   onClose: () => void;
   onSubmit: (payload: {
     departmentId: string;
@@ -63,6 +65,8 @@ export function NewRequestModal({
   existingRequests,
   taxModule,
   fraudGuard,
+  assetTrackingEnabled = false,
+  assetLabel = 'Aset & Unit',
   onClose,
   onSubmit,
 }: NewRequestModalProps) {
@@ -469,43 +473,49 @@ export function NewRequestModal({
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Contoh: Uang Jalan & Tol Truk Wingbox Rute Surabaya"
+              placeholder="Contoh: Pembelian bahan baku / perlengkapan operasional"
               required
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label
-                htmlFor="req-vehicle"
-                className="block text-xs font-semibold text-slate-700 mb-1"
-              >
-                Unit Armada / No. Polisi{' '}
-                {selectedCategoryObj?.requiresVehicle
-                  ? '(Disarankan)'
-                  : '(Opsional)'}
-              </label>
-              <select
-                id="req-vehicle"
-                value={vehicleId}
-                onChange={(e) => setVehicleId(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
-              >
-                <option value="">Tidak terkait armada (Non-unit)</option>
-                {activeVehicles.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.plateNumber} — {v.unitType}
-                  </option>
-                ))}
-              </select>
-            </div>
+          <div
+            className={`grid grid-cols-1 ${
+              assetTrackingEnabled ? 'sm:grid-cols-2' : ''
+            } gap-4`}
+          >
+            {assetTrackingEnabled && (
+              <div>
+                <label
+                  htmlFor="req-vehicle"
+                  className="block text-xs font-semibold text-slate-700 mb-1"
+                >
+                  {assetLabel}{' '}
+                  {selectedCategoryObj?.requiresVehicle
+                    ? '(Disarankan)'
+                    : '(Opsional)'}
+                </label>
+                <select
+                  id="req-vehicle"
+                  value={vehicleId}
+                  onChange={(e) => setVehicleId(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                >
+                  <option value="">Tidak terkait unit (Umum)</option>
+                  {activeVehicles.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.plateNumber} — {v.unitType}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             <div>
               <label
                 htmlFor="req-ref"
                 className="block text-xs font-semibold text-slate-700 mb-1"
               >
-                No. Surat Jalan / Nota (Opsional)
+                No. Referensi Nota / Struk (Opsional)
               </label>
               <input
                 id="req-ref"
@@ -515,7 +525,7 @@ export function NewRequestModal({
                   setReceiptRef(e.target.value.toUpperCase())
                 }
                 onBlur={() => setReceiptRef(normalizeRefCode(receiptRef))}
-                placeholder="SJ-KRG-2026-..."
+                placeholder="INV-2026-..."
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono uppercase text-slate-900 focus:border-emerald-700 focus:outline-none"
               />
             </div>

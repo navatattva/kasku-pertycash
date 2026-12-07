@@ -7,6 +7,7 @@ import type {
   AuthStatusInfo,
   AuthTokenBundle,
   AuthUserPublic,
+  BusinessProfileConfig,
   CashOpnameRecord,
   ClosedPeriodRecord,
   ColdForecastMethod,
@@ -16,6 +17,7 @@ import type {
   ExpenseCategory,
   ForecastModuleConfig,
   FraudGuardConfig,
+  IndustryPresetId,
   MasterCategory,
   MasterEmployee,
   MasterVehicle,
@@ -337,6 +339,22 @@ export interface UpdateForecastModulePayload {
   horizonDays?: 14 | 30 | 60;
 }
 
+export interface UpdateBusinessProfilePayload {
+  companyName?: string;
+  industryPreset?: IndustryPresetId;
+  unitLabel?: string;
+  assetTrackingEnabled?: boolean;
+  assetLabel?: string;
+  assetCodeLabel?: string;
+}
+
+export interface ApplyIndustryPresetPayload {
+  industryPreset: IndustryPresetId;
+  companyName?: string;
+  seedCategories?: boolean;
+  seedDepartments?: boolean;
+}
+
 export interface UpdateFraudGuardPayload {
   enabled?: boolean;
   requireReceiptImage?: boolean;
@@ -470,6 +488,8 @@ export const pettycashApi = {
       email: string;
       password: string;
       passcode?: string;
+      companyName?: string;
+      industryPreset?: string;
     }): Promise<AuthTokenBundle> {
       return jsonPost<AuthTokenBundle>(
         '/api/auth/bootstrap',
@@ -711,6 +731,26 @@ export const pettycashApi = {
   },
 
   modules: {
+    updateBusinessProfile(payload: UpdateBusinessProfilePayload) {
+      return jsonPatch<StateResponse & { businessProfile?: BusinessProfileConfig }>(
+        '/api/business-profile',
+        payload,
+        'Gagal memperbarui profil bisnis.'
+      );
+    },
+    applyIndustryPreset(payload: ApplyIndustryPresetPayload) {
+      return jsonPost<
+        StateResponse & {
+          businessProfile?: BusinessProfileConfig;
+          addedCategoriesCount?: number;
+          addedDepartmentsCount?: number;
+        }
+      >(
+        '/api/business-profile/apply-preset',
+        payload,
+        'Gagal menerapkan preset industri.'
+      );
+    },
     updateForecast(payload: UpdateForecastModulePayload) {
       return jsonPatch<StateResponse & { forecastModule?: ForecastModuleConfig }>(
         '/api/modules/forecast',

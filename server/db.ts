@@ -6,6 +6,7 @@ import type {
   AuthSecurityPolicy,
   AuthSessionPublic,
   AuthUserPublic,
+  BusinessProfileConfig,
   CashOpnameRecord,
   ClosedPeriodRecord,
   DailyClosingRecord,
@@ -24,7 +25,11 @@ import type {
   WhatsAppDispatchLog,
   WhatsAppModuleConfig,
 } from '../src/types/pettycash.ts';
-import { hasPermission, isPeriodClosed } from '../src/utils/pettycashLogic.ts';
+import {
+  hasPermission,
+  isPeriodClosed,
+  resolveBusinessProfile,
+} from '../src/utils/pettycashLogic.ts';
 import { verifyActivityLogsIntegrity } from './activityLogUtils.ts';
 import {
   checkPostgresHealth,
@@ -66,6 +71,7 @@ export interface AuthSessionRecord {
 
 export interface PersistedDatabase {
   schemaVersion: number;
+  businessProfile: BusinessProfileConfig;
   departments: Department[];
   employees: MasterEmployee[];
   categories: MasterCategory[];
@@ -157,6 +163,7 @@ function readLocalFileDatabase(): PersistedDatabase {
     ) {
       throw new Error('Schema version mismatch');
     }
+    parsed.businessProfile = resolveBusinessProfile(parsed.businessProfile);
     return parsed;
   } catch {
     const seed = createSeedDatabase();
@@ -179,10 +186,12 @@ export const memoryDb: PersistedDatabase = ensureDbLoaded();
 export async function initDatabase(): Promise<'postgres' | 'file'> {
   if (isPostgresStorageEnabled()) {
     const loaded = await initPostgresDatabase();
+    loaded.businessProfile = resolveBusinessProfile(loaded.businessProfile);
     Object.assign(memoryDb, loaded);
     return 'postgres';
   }
   const localDb = readLocalFileDatabase();
+  localDb.businessProfile = resolveBusinessProfile(localDb.businessProfile);
   Object.assign(memoryDb, localDb);
   return 'file';
 }
@@ -269,6 +278,7 @@ export function getSnapshot(
   );
 
   return {
+    businessProfile: resolveBusinessProfile(memoryDb.businessProfile),
     departments: memoryDb.departments,
     employees: memoryDb.employees,
     categories: memoryDb.categories,

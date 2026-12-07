@@ -10,7 +10,9 @@ import type {
 import {
   canAccessTab,
   isValidEmailFormat,
+  isValidIndustryPresetId,
   normalizeEmailAddress,
+  resolveBusinessProfile,
   sanitizeRoleSlug,
   SYSTEM_ADMIN_LOCKED_PERMISSIONS,
   SYSTEM_ADMIN_ROLE_ID,
@@ -18,6 +20,7 @@ import {
   validatePasswordStrength,
   validateRolePayload,
 } from '../../src/utils/pettycashLogic.ts';
+import { applyIndustryPreset } from './modulesService.ts';
 import { normalizePersonName } from '../../src/utils/formatters.ts';
 import {
   generateRefreshTokenSecret,
@@ -99,9 +102,12 @@ function issueSessionTokenBundle(
 }
 
 export function getAuthStatus(): AuthStatusInfo {
+  const profile = resolveBusinessProfile(memoryDb.businessProfile);
   return {
     needsInitialSetup: memoryDb.authUsers.length === 0,
     hasEnvAdminPasscode: Boolean(getEnvAdminPasscode()),
+    companyName: profile.companyName,
+    industryPreset: profile.industryPreset,
   };
 }
 
@@ -110,6 +116,8 @@ export function bootstrapFirstAdmin(params: {
   email: string;
   password: string;
   passcode?: string;
+  companyName?: string;
+  industryPreset?: string;
 }): { ok: boolean; status?: number; error?: string; bundle?: AuthTokenBundle } {
   if (memoryDb.authUsers.length > 0) {
     return {
@@ -170,6 +178,23 @@ export function bootstrapFirstAdmin(params: {
   };
 
   memoryDb.authUsers = [newUser];
+  if (isValidIndustryPresetId(params.industryPreset)) {
+    applyIndustryPreset({
+      industryPreset: params.industryPreset,
+      companyName: params.companyName,
+      seedCategories: true,
+      seedDepartments: false,
+    });
+  } else if (
+    typeof params.companyName === 'string' &&
+    params.companyName.trim().length >= 2
+  ) {
+    memoryDb.businessProfile = {
+      ...resolveBusinessProfile(memoryDb.businessProfile),
+      companyName: params.companyName.trim().slice(0, 60),
+      updatedAt: nowIso,
+    };
+  }
   const { bundle, session } = issueSessionTokenBundle(newUser, directorRole, nowMs);
 
   appendAuditTrailLog({
