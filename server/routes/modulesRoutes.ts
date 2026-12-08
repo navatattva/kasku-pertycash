@@ -17,6 +17,7 @@ import {
   updateTaxModuleConfig,
   updateWhatsAppModuleConfig,
 } from '../services/modulesService.ts';
+import { assertFeatureAllowed } from '../services/subscriptionService.ts';
 import { broadcastSnapshot } from '../sse.ts';
 
 export function registerModuleRoutes(app: Express): void {
@@ -29,6 +30,13 @@ export function registerModuleRoutes(app: Express): void {
       if (!body || typeof body !== 'object') {
         res.status(400).json({ error: 'Payload profil bisnis tidak valid.' });
         return;
+      }
+      if (body.assetTrackingEnabled === true) {
+        const gate = assertFeatureAllowed('asset_tracking');
+        if (!gate.ok) {
+          res.status(403).json({ error: gate.error, code: gate.code });
+          return;
+        }
       }
       const result = updateBusinessProfileConfig({
         companyName:
@@ -103,6 +111,13 @@ export function registerModuleRoutes(app: Express): void {
         res.status(400).json({ error: 'Payload pengaturan modul tidak valid.' });
         return;
       }
+      if (body.enabled === true) {
+        const gate = assertFeatureAllowed('tax_module');
+        if (!gate.ok) {
+          res.status(403).json({ error: gate.error, code: gate.code });
+          return;
+        }
+      }
       const result = updateTaxModuleConfig({
         enabled: typeof body.enabled === 'boolean' ? body.enabled : undefined,
         enablePpn:
@@ -133,6 +148,13 @@ export function registerModuleRoutes(app: Express): void {
       if (!body || typeof body !== 'object') {
         res.status(400).json({ error: 'Payload pengaturan modul forecast tidak valid.' });
         return;
+      }
+      if (body.enabled === true) {
+        const gate = assertFeatureAllowed('forecast_module');
+        if (!gate.ok) {
+          res.status(403).json({ error: gate.error, code: gate.code });
+          return;
+        }
       }
       const result = updateForecastModuleConfig({
         enabled: typeof body.enabled === 'boolean' ? body.enabled : undefined,
@@ -168,6 +190,13 @@ export function registerModuleRoutes(app: Express): void {
       if (!body || typeof body !== 'object') {
         res.status(400).json({ error: 'Payload pengaturan guard tidak valid.' });
         return;
+      }
+      if (body.enabled === true) {
+        const gate = assertFeatureAllowed('fraud_guard');
+        if (!gate.ok) {
+          res.status(403).json({ error: gate.error, code: gate.code });
+          return;
+        }
       }
       const result = updateFraudGuardConfig({
         enabled: typeof body.enabled === 'boolean' ? body.enabled : undefined,
@@ -221,6 +250,13 @@ export function registerModuleRoutes(app: Express): void {
       if (!body || typeof body !== 'object') {
         res.status(400).json({ error: 'Payload pengaturan WhatsApp tidak valid.' });
         return;
+      }
+      if (body.enabled === true) {
+        const gate = assertFeatureAllowed('whatsapp_module');
+        if (!gate.ok) {
+          res.status(403).json({ error: gate.error, code: gate.code });
+          return;
+        }
       }
       const result = updateWhatsAppModuleConfig({
         enabled: typeof body.enabled === 'boolean' ? body.enabled : undefined,

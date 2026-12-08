@@ -163,16 +163,34 @@ export function generateMonthlyReport(
     { total: number; prevTotal: number; count: number }
   >();
   for (const tx of approvedTransactions) {
-    const existing = categoryTotals.get(tx.category) ?? {
-      total: 0,
-      prevTotal: 0,
-      count: 0,
-    };
-    categoryTotals.set(tx.category, {
-      total: existing.total + tx.amount,
-      prevTotal: existing.prevTotal,
-      count: existing.count + 1,
-    });
+    if (Array.isArray(tx.lineItems) && tx.lineItems.length > 0) {
+      const seenCatsInTx = new Set<string>();
+      for (const item of tx.lineItems) {
+        const existing = categoryTotals.get(item.category) ?? {
+          total: 0,
+          prevTotal: 0,
+          count: 0,
+        };
+        const incrementCount = seenCatsInTx.has(item.category) ? 0 : 1;
+        seenCatsInTx.add(item.category);
+        categoryTotals.set(item.category, {
+          total: existing.total + item.amount,
+          prevTotal: existing.prevTotal,
+          count: existing.count + incrementCount,
+        });
+      }
+    } else {
+      const existing = categoryTotals.get(tx.category) ?? {
+        total: 0,
+        prevTotal: 0,
+        count: 0,
+      };
+      categoryTotals.set(tx.category, {
+        total: existing.total + tx.amount,
+        prevTotal: existing.prevTotal,
+        count: existing.count + 1,
+      });
+    }
   }
   for (const dp of settledKasbons) {
     const act = dp.settlement?.actualAmount ?? 0;
@@ -188,16 +206,31 @@ export function generateMonthlyReport(
     });
   }
   for (const ptx of prevApprovedTransactions) {
-    const existing = categoryTotals.get(ptx.category) ?? {
-      total: 0,
-      prevTotal: 0,
-      count: 0,
-    };
-    categoryTotals.set(ptx.category, {
-      total: existing.total,
-      prevTotal: existing.prevTotal + ptx.amount,
-      count: existing.count,
-    });
+    if (Array.isArray(ptx.lineItems) && ptx.lineItems.length > 0) {
+      for (const item of ptx.lineItems) {
+        const existing = categoryTotals.get(item.category) ?? {
+          total: 0,
+          prevTotal: 0,
+          count: 0,
+        };
+        categoryTotals.set(item.category, {
+          total: existing.total,
+          prevTotal: existing.prevTotal + item.amount,
+          count: existing.count,
+        });
+      }
+    } else {
+      const existing = categoryTotals.get(ptx.category) ?? {
+        total: 0,
+        prevTotal: 0,
+        count: 0,
+      };
+      categoryTotals.set(ptx.category, {
+        total: existing.total,
+        prevTotal: existing.prevTotal + ptx.amount,
+        count: existing.count,
+      });
+    }
   }
   for (const pdp of prevSettledKasbons) {
     const act = pdp.settlement?.actualAmount ?? 0;

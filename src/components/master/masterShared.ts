@@ -3,14 +3,21 @@ import type {
   MasterCategory,
   MasterEmployee,
   MasterVehicle,
+  MasterVendor,
 } from '../../types/pettycash.ts';
 
-export type MasterTab = 'departments' | 'employees' | 'categories' | 'vehicles';
+export type MasterTab =
+  | 'departments'
+  | 'employees'
+  | 'categories'
+  | 'vendors'
+  | 'vehicles';
 
 export type MasterModalState =
   | { kind: 'department'; editing?: Department }
   | { kind: 'employee'; editing?: MasterEmployee }
   | { kind: 'category'; editing?: MasterCategory }
+  | { kind: 'vendor'; editing?: MasterVendor }
   | { kind: 'vehicle'; editing?: MasterVehicle }
   | null;
 
@@ -22,6 +29,7 @@ export interface MasterDataCallbacks {
     monthlyBudget: number;
     lowBalanceThreshold: number;
     initialBalance: number;
+    cashCoaCode?: string;
   }) => Promise<{ ok: boolean; error?: string }>;
   onUpdateDepartment: (payload: {
     departmentId: string;
@@ -30,6 +38,7 @@ export interface MasterDataCallbacks {
     picName: string;
     monthlyBudget: number;
     lowBalanceThreshold: number;
+    cashCoaCode?: string;
     active?: boolean;
   }) => Promise<{ ok: boolean; error?: string }>;
   onCreateEmployee: (payload: {
@@ -49,13 +58,45 @@ export interface MasterDataCallbacks {
   onCreateCategory: (payload: {
     code: string;
     name: string;
+    coaCode?: string;
+    coaName?: string;
     requiresVehicle: boolean;
   }) => Promise<{ ok: boolean; error?: string }>;
   onUpdateCategory: (payload: {
     categoryId: string;
     code?: string;
     name?: string;
+    coaCode?: string;
+    coaName?: string;
     requiresVehicle?: boolean;
+    active?: boolean;
+  }) => Promise<{ ok: boolean; error?: string }>;
+  onCreateVendor: (payload: {
+    code: string;
+    name: string;
+    categoryDefault?: string;
+    contactName?: string;
+    phone?: string;
+    email?: string;
+    address?: string;
+    npwp?: string;
+    bankName?: string;
+    bankAccount?: string;
+    notes?: string;
+  }) => Promise<{ ok: boolean; error?: string }>;
+  onUpdateVendor: (payload: {
+    vendorId: string;
+    code?: string;
+    name?: string;
+    categoryDefault?: string;
+    contactName?: string;
+    phone?: string;
+    email?: string;
+    address?: string;
+    npwp?: string;
+    bankName?: string;
+    bankAccount?: string;
+    notes?: string;
     active?: boolean;
   }) => Promise<{ ok: boolean; error?: string }>;
   onCreateVehicle: (payload: {

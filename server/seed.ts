@@ -21,6 +21,7 @@ import {
   createDefaultRbacRoles,
   createInitialDirectorApproval,
 } from '../src/utils/pettycashLogic.ts';
+import { createDefaultTrialSubscription } from '../src/utils/subscriptionPlans.ts';
 import { buildSeededActivityLogs } from './activityLogUtils.ts';
 import type { PersistedDatabase } from './db.ts';
 
@@ -765,7 +766,42 @@ export function createSeedDatabase(): PersistedDatabase {
     employees,
     categories,
     vehicles,
+    vendors: [
+      {
+        id: 'vnd-pln',
+        code: 'VND-001',
+        name: 'PLN / Utilitas Listrik & Air',
+        contactName: 'Layanan Pelanggan',
+        phone: '021-123',
+        notes: 'Tagihan rutin listrik & air operasional.',
+        active: true,
+        updatedAt: '2026-11-01T08:00:00.000Z',
+      },
+      {
+        id: 'vnd-atk',
+        code: 'VND-002',
+        name: 'Toko Gramedia & ATK Sentosa',
+        contactName: 'Bapak Dani',
+        phone: '0812-8800-1122',
+        bankName: 'BCA',
+        bankAccount: '5270123456',
+        notes: 'Pemasok kertas, tinta, lakban, dan perlengkapan kantor.',
+        active: true,
+        updatedAt: '2026-11-01T08:00:00.000Z',
+      },
+      {
+        id: 'vnd-spbu',
+        code: 'VND-003',
+        name: 'SPBU Pertamina & Transportasi',
+        contactName: 'Kasir SPBU',
+        notes: 'Pembelian BBM operasional & isi ulang e-toll.',
+        active: true,
+        updatedAt: '2026-11-01T08:00:00.000Z',
+      },
+    ],
     requests,
+    recurringExpenses: [],
+    subscription: createDefaultTrialSubscription(),
     topUps,
     opnames,
     downPayments,

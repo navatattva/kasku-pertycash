@@ -12,15 +12,22 @@ import { usePettyCashStore } from './hooks/usePettyCashStore.ts';
 import {
   canAccessTab,
   getFirstPermittedTab,
+  getRecurringDueStatus,
   hasPermission,
   resolveBusinessProfile,
 } from './utils/pettycashLogic.ts';
 import { parseKasbonVerificationParams } from './utils/qrVerification.ts';
+import {
+  evaluateSubscriptionState,
+  resolveSubscription,
+} from './utils/subscriptionPlans.ts';
 import { AuthScreen } from './components/AuthScreen.tsx';
+import { BillingView } from './components/BillingView.tsx';
 import { Sidebar, type NavTab } from './components/Sidebar.tsx';
 import { DashboardView } from './components/DashboardView.tsx';
 import { ApprovalsView } from './components/ApprovalsView.tsx';
 import { DownPaymentsView } from './components/DownPaymentsView.tsx';
+import { RecurringExpensesView } from './components/RecurringExpensesView.tsx';
 import { DepartmentsView } from './components/DepartmentsView.tsx';
 import { ClosingView } from './components/ClosingView.tsx';
 import { ReportsView } from './components/ReportsView.tsx';
@@ -44,12 +51,14 @@ const TAB_TITLES: Record<NavTab, string> = {
   dashboard: 'Dashboard Real-Time',
   approvals: 'Approval Direktur',
   'down-payments': 'Kasbon & Realisasi Struk',
-  departments: 'Saldo & Anggaran Divisi',
+  recurring: 'Pengeluaran Rutin (Recurring)',
+  departments: 'Saldo & Anggaran Unit',
   closing: 'Tutup Kas Harian & Kunci Periode',
   reports: 'Laporan Pengeluaran Bulanan',
   'activity-log': 'Log Aktivitas & Audit Persetujuan',
   master: 'Data Master Operasional',
   modules: 'Pusat Modul',
+  billing: 'Langganan & Paket UMKM',
   rbac: 'Role, Permission & Aksi',
   wiki: 'Panduan & Wiki Fitur',
   'fraud-guard': 'Guard Anti-Fraud',
@@ -282,6 +291,14 @@ export default function App() {
   }
 
   const businessProfile = resolveBusinessProfile(state?.businessProfile);
+  const todayIsoDate = (state?.serverTime || new Date().toISOString()).slice(
+    0,
+    10
+  );
+  const dueRecurringCount = (state?.recurringExpenses ?? []).filter((tpl) => {
+    const due = getRecurringDueStatus(tpl, todayIsoDate);
+    return due.status === 'overdue' || due.status === 'due_today';
+  }).length;
   const canCreateRequest = hasPermission(userPermissions, 'requests:create');
   const canDecideRequest = hasPermission(userPermissions, 'requests:decide');
   const canTopUp = hasPermission(userPermissions, 'departments:topup');
@@ -306,6 +323,7 @@ export default function App() {
         pendingForRoleCount={pendingCounts.forRole}
         totalPendingCount={pendingCounts.total}
         activeKasbonCount={activeKasbonCount}
+        dueRecurringCount={dueRecurringCount}
         taxModuleEnabled={state?.taxModule.enabled ?? false}
         forecastModuleEnabled={state?.forecastModule?.enabled ?? false}
         fraudGuardEnabled={state?.fraudGuard?.enabled ?? true}
@@ -358,6 +376,42 @@ export default function App() {
             </button>
           )}
         </header>
+
+        {state?.subscription &&
+          activeTab !== 'billing' &&
+          (() => {
+            const ev = evaluateSubscriptionState(state.subscription);
+            if (!ev.isTrialActive && !ev.isGraceActive && !ev.isExpiredFallback) {
+              return null;
+            }
+            const tone = ev.isExpiredFallback
+              ? 'border-rose-200 bg-rose-50 text-rose-900'
+              : ev.isGraceActive
+                ? 'border-amber-200 bg-amber-50 text-amber-900'
+                : 'border-emerald-200 bg-emerald-50/80 text-emerald-950';
+            return (
+              <div
+                className={`no-print flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2 text-xs sm:px-6 lg:px-8 ${tone}`}
+              >
+                <span>
+                  <strong className="font-semibold">{ev.statusLabel}</strong>
+                  <span aria-hidden="true"> · </span>
+                  {ev.isTrialActive
+                    ? 'Semua fitur Pro aktif tanpa batas. Paket UMKM mulai Rp 29.000/bln.'
+                    : ev.isGraceActive
+                      ? 'Segera konfirmasi pembayaran agar modul tetap aktif.'
+                      : 'Data Anda tetap aman. Upgrade kapan saja untuk membuka fitur premium.'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleSelectTab('billing')}
+                  className="font-semibold underline underline-offset-4 hover:opacity-80"
+                >
+                  Kelola Paket →
+                </button>
+              </div>
+            );
+          })()}
 
         <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 max-w-7xl w-full mx-auto">
           {toast && (
@@ -483,6 +537,25 @@ export default function App() {
                   />
                 )}
 
+              {activeTab === 'recurring' &&
+                canAccessTab(userPermissions, 'recurring') && (
+                  <RecurringExpensesView
+                    templates={state.recurringExpenses ?? []}
+                    departments={state.departments}
+                    employees={state.employees}
+                    categories={state.categories}
+                    vendors={state.vendors ?? []}
+                    fraudGuard={state.fraudGuard}
+                    userPermissions={userPermissions}
+                    serverTime={state.serverTime}
+                    unitLabel={businessProfile.unitLabel}
+                    onCreateRecurring={actions.createRecurring}
+                    onUpdateRecurring={actions.updateRecurring}
+                    onDeleteRecurring={actions.deleteRecurring}
+                    onTriggerRecurring={actions.triggerRecurring}
+                  />
+                )}
+
               {activeTab === 'departments' &&
                 canAccessTab(userPermissions, 'departments') && (
                   <DepartmentsView
@@ -528,6 +601,8 @@ export default function App() {
                 canAccessTab(userPermissions, 'reports') && (
                   <ReportsView
                     departments={state.departments}
+                    categories={state.categories}
+                    vendors={state.vendors ?? []}
                     vehicles={state.vehicles}
                     requests={state.requests}
                     topUps={state.topUps}
@@ -624,15 +699,22 @@ export default function App() {
                     departments={state.departments}
                     employees={state.employees}
                     categories={state.categories}
+                    vendors={state.vendors ?? []}
                     vehicles={state.vehicles}
+                    requests={state.requests}
                     businessProfile={businessProfile}
                     userPermissions={userPermissions}
+                    onPreviewReceipt={(request) =>
+                      setPreviewReceiptReq(request)
+                    }
                     onCreateDepartment={actions.createDepartment}
                     onUpdateDepartment={actions.updateDepartment}
                     onCreateEmployee={actions.createEmployee}
                     onUpdateEmployee={actions.updateEmployee}
                     onCreateCategory={actions.createCategory}
                     onUpdateCategory={actions.updateCategory}
+                    onCreateVendor={actions.createVendor}
+                    onUpdateVendor={actions.updateVendor}
                     onCreateVehicle={actions.createVehicle}
                     onUpdateVehicle={actions.updateVehicle}
                   />
@@ -642,6 +724,7 @@ export default function App() {
                 canAccessTab(userPermissions, 'modules') && (
                   <ModulesView
                     businessProfile={businessProfile}
+                    subscription={state.subscription}
                     taxModule={state.taxModule}
                     forecastModule={state.forecastModule}
                     fraudGuard={state.fraudGuard}
@@ -654,6 +737,38 @@ export default function App() {
                     onUpdateFraudGuard={actions.updateFraudGuard}
                     onUpdateWhatsAppModule={actions.updateWhatsAppModule}
                     onNavigateTab={handleSelectTab}
+                  />
+                )}
+
+              {activeTab === 'billing' &&
+                canAccessTab(userPermissions, 'billing') && (
+                  <BillingView
+                    companyName={businessProfile.companyName}
+                    subscription={resolveSubscription(state.subscription)}
+                    usage={
+                      state.subscriptionUsage ?? {
+                        activeUsers: (state.authUsers ?? []).filter((u) => u.active).length || 1,
+                        activeDepartments: state.departments.filter(
+                          (d) => d.active !== false
+                        ).length,
+                        monthlyRequests: state.requests.filter((r) =>
+                          String(r.createdAt || '').startsWith(currentMonthKey)
+                        ).length,
+                        activeVendors: (state.vendors ?? []).filter((v) => v.active)
+                          .length,
+                        activeRecurringTemplates: (
+                          state.recurringExpenses ?? []
+                        ).filter((t) => t.active).length,
+                        monthKey: currentMonthKey,
+                      }
+                    }
+                    userPermissions={userPermissions}
+                    currentUserName={currentUser.name}
+                    currentUserEmail={currentUser.email}
+                    onUpdateBillingProfile={actions.updateBillingProfile}
+                    onCheckoutPlan={actions.checkoutPlan}
+                    onConfirmInvoice={actions.confirmInvoice}
+                    onCancelInvoice={actions.cancelInvoice}
                   />
                 )}
 
@@ -701,6 +816,7 @@ export default function App() {
           employees={state?.employees ?? []}
           categories={state?.categories ?? []}
           vehicles={state?.vehicles ?? []}
+          vendors={state?.vendors ?? []}
           existingRequests={state?.requests ?? []}
           taxModule={state?.taxModule ?? DEFAULT_TAX_MODULE}
           fraudGuard={state?.fraudGuard ?? DEFAULT_FRAUD_GUARD}

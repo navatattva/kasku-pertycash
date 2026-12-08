@@ -7,6 +7,7 @@ import type {
   AuthStatusInfo,
   AuthTokenBundle,
   AuthUserPublic,
+  BillingCycle,
   BusinessProfileConfig,
   CashOpnameRecord,
   ClosedPeriodRecord,
@@ -21,13 +22,21 @@ import type {
   MasterCategory,
   MasterEmployee,
   MasterVehicle,
+  MasterVendor,
+  PaymentMethodId,
   PermissionKey,
+  PettyCashLineItem,
   PettyCashRequest,
   RbacRole,
+  RecurringExpenseTemplate,
+  RecurringFrequency,
+  SubscriptionInvoice,
+  SubscriptionPlanId,
   TaxModuleConfig,
   TaxSchemeId,
   WhatsAppDispatchLog,
   WhatsAppModuleConfig,
+  WorkspaceSubscription,
 } from '../types/pettycash.ts';
 
 export class ApiError extends Error {
@@ -248,7 +257,9 @@ export interface CreateRequestPayload {
   requesterName: string;
   title: string;
   category: ExpenseCategory;
+  lineItems?: Omit<PettyCashLineItem, 'id'>[];
   vehicleId?: string;
+  vendorId?: string;
   amount: number;
   taxType?: TaxSchemeId;
   notes: string;
@@ -276,6 +287,7 @@ export interface CreateDepartmentPayload {
   monthlyBudget: number;
   lowBalanceThreshold: number;
   initialBalance: number;
+  cashCoaCode?: string;
 }
 
 export interface UpdateDepartmentPayload {
@@ -285,6 +297,7 @@ export interface UpdateDepartmentPayload {
   picName: string;
   monthlyBudget: number;
   lowBalanceThreshold: number;
+  cashCoaCode?: string;
   active?: boolean;
 }
 
@@ -307,6 +320,8 @@ export interface UpdateEmployeePayload {
 export interface CreateCategoryPayload {
   code: string;
   name: string;
+  coaCode?: string;
+  coaName?: string;
   requiresVehicle: boolean;
 }
 
@@ -314,8 +329,47 @@ export interface UpdateCategoryPayload {
   categoryId: string;
   code?: string;
   name?: string;
+  coaCode?: string;
+  coaName?: string;
   requiresVehicle?: boolean;
   active?: boolean;
+}
+
+export interface CreateRecurringExpensePayload {
+  title: string;
+  departmentId: string;
+  employeeId?: string;
+  requesterName: string;
+  category: string;
+  vendorId?: string;
+  amount: number;
+  frequency: RecurringFrequency;
+  nextDueDate: string;
+  notes?: string;
+}
+
+export interface UpdateRecurringExpensePayload {
+  templateId: string;
+  title?: string;
+  departmentId?: string;
+  employeeId?: string;
+  requesterName?: string;
+  category?: string;
+  vendorId?: string;
+  amount?: number;
+  frequency?: RecurringFrequency;
+  nextDueDate?: string;
+  notes?: string;
+  active?: boolean;
+}
+
+export interface TriggerRecurringExpensePayload {
+  templateId: string;
+  amount?: number;
+  receiptRef?: string;
+  receiptImageUrl?: string;
+  receiptImageName?: string;
+  notes?: string;
 }
 
 export interface CreateVehiclePayload {
@@ -329,6 +383,36 @@ export interface UpdateVehiclePayload {
   plateNumber?: string;
   unitType?: string;
   departmentId?: string;
+  active?: boolean;
+}
+
+export interface CreateVendorPayload {
+  code: string;
+  name: string;
+  categoryDefault?: string;
+  contactName?: string;
+  phone?: string;
+  email?: string;
+  address?: string;
+  npwp?: string;
+  bankName?: string;
+  bankAccount?: string;
+  notes?: string;
+}
+
+export interface UpdateVendorPayload {
+  vendorId: string;
+  code?: string;
+  name?: string;
+  categoryDefault?: string;
+  contactName?: string;
+  phone?: string;
+  email?: string;
+  address?: string;
+  npwp?: string;
+  bankName?: string;
+  bankAccount?: string;
+  notes?: string;
   active?: boolean;
 }
 
@@ -471,6 +555,25 @@ export interface UpdateSecurityPolicyPayload {
   apiRateLimitMaxPerMinute?: number;
   maxFailedLoginsBeforeCooldown?: number;
   cooldownSeconds?: number;
+}
+
+export interface UpdateBillingProfilePayload {
+  billingEmail?: string;
+  billingContactName?: string;
+  paymentMethod?: PaymentMethodId;
+}
+
+export interface CheckoutPlanPayload {
+  planId: SubscriptionPlanId;
+  billingCycle: BillingCycle;
+  paymentMethod?: PaymentMethodId;
+  payerName?: string;
+  notes?: string;
+}
+
+export interface ConfirmInvoicePayload {
+  invoiceId: string;
+  paymentReference?: string;
 }
 
 export const pettycashApi = {
@@ -728,6 +831,21 @@ export const pettycashApi = {
         'Gagal mengubah armada.'
       );
     },
+    createVendor(payload: CreateVendorPayload) {
+      return jsonPost<StateResponse & { vendor?: MasterVendor }>(
+        '/api/master/vendors',
+        payload,
+        'Gagal menambah vendor / supplier.'
+      );
+    },
+    updateVendor(payload: UpdateVendorPayload) {
+      const { vendorId, ...rest } = payload;
+      return jsonPatch<StateResponse & { vendor?: MasterVendor }>(
+        `/api/master/vendors/${vendorId}`,
+        rest,
+        'Gagal memperbarui data vendor / supplier.'
+      );
+    },
   },
 
   modules: {
@@ -841,6 +959,91 @@ export const pettycashApi = {
         `/api/closings/periods/${payload.monthKey}/reopen`,
         {},
         'Gagal membuka kembali periode.'
+      );
+    },
+  },
+
+  recurring: {
+    create(payload: CreateRecurringExpensePayload) {
+      return jsonPost<StateResponse & { template?: RecurringExpenseTemplate }>(
+        '/api/recurring',
+        payload,
+        'Gagal menambah jadwal pengeluaran rutin.'
+      );
+    },
+    update(payload: UpdateRecurringExpensePayload) {
+      const { templateId, ...rest } = payload;
+      return jsonPatch<StateResponse & { template?: RecurringExpenseTemplate }>(
+        `/api/recurring/${templateId}`,
+        rest,
+        'Gagal memperbarui jadwal pengeluaran rutin.'
+      );
+    },
+    remove(templateId: string) {
+      return jsonDelete<StateResponse>(
+        `/api/recurring/${templateId}`,
+        'Gagal menghapus jadwal pengeluaran rutin.'
+      );
+    },
+    trigger(payload: TriggerRecurringExpensePayload) {
+      const { templateId, ...rest } = payload;
+      return jsonPost<
+        StateResponse & {
+          request?: PettyCashRequest;
+          template?: RecurringExpenseTemplate;
+        }
+      >(
+        `/api/recurring/${templateId}/trigger`,
+        rest,
+        'Gagal membuat pengajuan dari jadwal rutin.'
+      );
+    },
+  },
+
+  subscription: {
+    updateProfile(payload: UpdateBillingProfilePayload) {
+      return jsonPatch<StateResponse & { subscription?: WorkspaceSubscription }>(
+        '/api/subscription/profile',
+        payload,
+        'Gagal memperbarui kontak penagihan.'
+      );
+    },
+    checkout(payload: CheckoutPlanPayload) {
+      return jsonPost<
+        StateResponse & {
+          mode: 'switched_free' | 'invoice_created';
+          subscription?: WorkspaceSubscription;
+          invoice?: SubscriptionInvoice;
+        }
+      >(
+        '/api/subscription/checkout',
+        payload,
+        'Gagal memproses perubahan paket.'
+      );
+    },
+    confirmInvoice(payload: ConfirmInvoicePayload) {
+      const { invoiceId, paymentReference } = payload;
+      return jsonPost<
+        StateResponse & {
+          subscription?: WorkspaceSubscription;
+          invoice?: SubscriptionInvoice;
+        }
+      >(
+        `/api/subscription/invoices/${invoiceId}/confirm`,
+        { paymentReference },
+        'Gagal mengonfirmasi pembayaran invoice.'
+      );
+    },
+    cancelInvoice(invoiceId: string) {
+      return jsonPost<
+        StateResponse & {
+          subscription?: WorkspaceSubscription;
+          invoice?: SubscriptionInvoice;
+        }
+      >(
+        `/api/subscription/invoices/${invoiceId}/cancel`,
+        {},
+        'Gagal membatalkan invoice.'
       );
     },
   },

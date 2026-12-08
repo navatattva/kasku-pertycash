@@ -1,21 +1,28 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Building2, Plus, Search, Tag, Truck, Users } from 'lucide-react';
+import { Building2, Plus, Search, Store, Tag, Truck, Users } from 'lucide-react';
 import type {
   BusinessProfileConfig,
   Department,
   MasterCategory,
   MasterEmployee,
   MasterVehicle,
+  MasterVendor,
   PermissionKey,
+  PettyCashRequest,
 } from '../types/pettycash.ts';
-import { hasPermission } from '../utils/pettycashLogic.ts';
+import {
+  hasPermission,
+  summarizeVendorSpend,
+} from '../utils/pettycashLogic.ts';
 import { MasterFormModal } from './master/MasterFormModal.tsx';
 import {
   CategoriesMasterTable,
   DepartmentsMasterTable,
   EmployeesMasterTable,
   VehiclesMasterTable,
+  VendorsMasterTable,
 } from './master/MasterTables.tsx';
+import { VendorHistoryModal } from './master/VendorHistoryModal.tsx';
 import type {
   MasterDataCallbacks,
   MasterModalState,
@@ -26,24 +33,32 @@ interface MasterDataViewProps extends MasterDataCallbacks {
   departments: Department[];
   employees: MasterEmployee[];
   categories: MasterCategory[];
+  vendors: MasterVendor[];
   vehicles: MasterVehicle[];
+  requests: PettyCashRequest[];
   businessProfile?: BusinessProfileConfig;
   userPermissions: readonly PermissionKey[];
+  onPreviewReceipt?: (request: PettyCashRequest) => void;
 }
 
 export function MasterDataView({
   departments,
   employees,
   categories,
+  vendors,
   vehicles,
+  requests,
   businessProfile,
   userPermissions,
+  onPreviewReceipt,
   onCreateDepartment,
   onUpdateDepartment,
   onCreateEmployee,
   onUpdateEmployee,
   onCreateCategory,
   onUpdateCategory,
+  onCreateVendor,
+  onUpdateVendor,
   onCreateVehicle,
   onUpdateVehicle,
 }: MasterDataViewProps) {
@@ -54,6 +69,7 @@ export function MasterDataView({
   const [subTab, setSubTab] = useState<MasterTab>('departments');
   const [search, setSearch] = useState('');
   const [modal, setModal] = useState<MasterModalState>(null);
+  const [historyVendor, setHistoryVendor] = useState<MasterVendor | null>(null);
 
   useEffect(() => {
     if (!assetTrackingEnabled && subTab === 'vehicles') {
@@ -100,6 +116,23 @@ export function MasterDataView({
     );
   }, [categories, query]);
 
+  const vendorSummaryMap = useMemo(() => {
+    const summaries = summarizeVendorSpend({ vendors, requests });
+    return new Map(summaries.map((s) => [s.vendorId, s]));
+  }, [vendors, requests]);
+
+  const filteredVendors = useMemo(() => {
+    if (!query) return vendors;
+    return vendors.filter(
+      (v) =>
+        v.code.toLowerCase().includes(query) ||
+        v.name.toLowerCase().includes(query) ||
+        (v.contactName ?? '').toLowerCase().includes(query) ||
+        (v.phone ?? '').toLowerCase().includes(query) ||
+        (v.categoryDefault ?? '').toLowerCase().includes(query)
+    );
+  }, [vendors, query]);
+
   const filteredVehicles = useMemo(() => {
     if (!query) return vehicles;
     return vehicles.filter((v) => {
@@ -136,6 +169,12 @@ export function MasterDataView({
       count: categories.length,
       icon: Tag,
     },
+    {
+      id: 'vendors',
+      label: 'Vendor / Supplier',
+      count: vendors.length,
+      icon: Store,
+    },
     ...(assetTrackingEnabled
       ? [
           {
@@ -152,6 +191,7 @@ export function MasterDataView({
     departments: `Tambah ${unitLabel}`,
     employees: 'Tambah Karyawan',
     categories: 'Tambah Kategori',
+    vendors: 'Tambah Vendor',
     vehicles: `Tambah ${assetLabel}`,
   };
 
@@ -159,6 +199,7 @@ export function MasterDataView({
     if (subTab === 'departments') setModal({ kind: 'department' });
     if (subTab === 'employees') setModal({ kind: 'employee' });
     if (subTab === 'categories') setModal({ kind: 'category' });
+    if (subTab === 'vendors') setModal({ kind: 'vendor' });
     if (subTab === 'vehicles') setModal({ kind: 'vehicle' });
   }
 
@@ -184,7 +225,7 @@ export function MasterDataView({
                   setSubTab(t.id);
                   setSearch('');
                 }}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
                   active
                     ? 'bg-white text-slate-900 shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
@@ -200,8 +241,8 @@ export function MasterDataView({
           })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative flex-1 sm:w-64">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="relative flex-1 sm:w-48">
             <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
@@ -267,6 +308,17 @@ export function MasterDataView({
         />
       )}
 
+      {subTab === 'vendors' && (
+        <VendorsMasterTable
+          vendors={filteredVendors}
+          summaryMap={vendorSummaryMap}
+          canManage={canManage}
+          onEdit={setModal}
+          onViewHistory={setHistoryVendor}
+          onUpdateVendor={onUpdateVendor}
+        />
+      )}
+
       {subTab === 'vehicles' && (
         <VehiclesMasterTable
           vehicles={filteredVehicles}
@@ -281,6 +333,7 @@ export function MasterDataView({
         <MasterFormModal
           modal={modal}
           departments={departments}
+          categories={categories}
           onClose={() => setModal(null)}
           onCreateDepartment={onCreateDepartment}
           onUpdateDepartment={onUpdateDepartment}
@@ -288,8 +341,21 @@ export function MasterDataView({
           onUpdateEmployee={onUpdateEmployee}
           onCreateCategory={onCreateCategory}
           onUpdateCategory={onUpdateCategory}
+          onCreateVendor={onCreateVendor}
+          onUpdateVendor={onUpdateVendor}
           onCreateVehicle={onCreateVehicle}
           onUpdateVehicle={onUpdateVehicle}
+        />
+      )}
+
+      {historyVendor && (
+        <VendorHistoryModal
+          vendor={historyVendor}
+          summary={vendorSummaryMap.get(historyVendor.id)}
+          requests={requests}
+          deptMap={deptMap}
+          onClose={() => setHistoryVendor(null)}
+          onPreviewReceipt={onPreviewReceipt}
         />
       )}
     </div>

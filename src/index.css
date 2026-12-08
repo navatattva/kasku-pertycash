@@ -1,3 +1,5 @@
+@import "@visa/nova-styles/styles.css";
+@import "@visa/nova-styles/themes/visa/index.css";
 @import "tailwindcss";
 
 @theme {

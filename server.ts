@@ -19,7 +19,9 @@ import { registerDownPaymentRoutes } from './server/routes/downPaymentsRoutes.ts
 import { registerMasterRoutes } from './server/routes/masterRoutes.ts';
 import { registerModuleRoutes } from './server/routes/modulesRoutes.ts';
 import { registerRbacRoutes } from './server/routes/rbacRoutes.ts';
+import { registerRecurringRoutes } from './server/routes/recurringRoutes.ts';
 import { registerRequestRoutes } from './server/routes/requestsRoutes.ts';
+import { registerSubscriptionRoutes } from './server/routes/subscriptionRoutes.ts';
 import { registerUploadRoutes } from './server/routes/uploadsRoutes.ts';
 import { handleSseStream } from './server/sse.ts';
 
@@ -67,9 +69,11 @@ export async function createApp(options: CreateAppOptions = {}) {
   registerRbacRoutes(app);
   registerUploadRoutes(app);
   registerRequestRoutes(app);
+  registerRecurringRoutes(app);
   registerDepartmentRoutes(app);
   registerMasterRoutes(app);
   registerModuleRoutes(app);
+  registerSubscriptionRoutes(app);
   registerDownPaymentRoutes(app);
   registerClosingRoutes(app);
   registerActivityLogRoutes(app);
@@ -115,6 +119,24 @@ export async function createApp(options: CreateAppOptions = {}) {
     res.download(filePath, 'KasKu-Kargo-Business-Proposal-Deck.pptx');
   });
   app.use('/proposal', express.static(proposalDir, { index: 'presentation.html' }));
+
+  const instagramDir = path.resolve(__dirname, 'docs', 'instagram');
+  const allowedIgFiles = new Set([
+    'slide-1-hook.jpg',
+    'slide-2-solusi.jpg',
+    'slide-3-fitur.jpg',
+    'slide-4-keunggulan.jpg',
+    'slide-5-cta.jpg',
+  ]);
+  app.get('/instagram/download/:filename', (req, res) => {
+    const filename = String(req.params.filename ?? '');
+    if (!allowedIgFiles.has(filename)) {
+      res.status(404).json({ error: 'File tidak ditemukan.' });
+      return;
+    }
+    res.download(path.join(instagramDir, filename), `KasKu-IG-${filename}`);
+  });
+  app.use('/instagram', express.static(instagramDir, { index: 'index.html' }));
 
   const isProd = process.env.NODE_ENV === 'production';
   if (!options.skipFrontend) {

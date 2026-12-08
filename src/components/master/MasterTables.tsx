@@ -1,11 +1,13 @@
-import { Pencil } from 'lucide-react';
+import { History, Pencil } from 'lucide-react';
 import type {
   Department,
   MasterCategory,
   MasterEmployee,
   MasterVehicle,
+  MasterVendor,
 } from '../../types/pettycash.ts';
 import { formatIDR } from '../../utils/formatters.ts';
+import type { VendorSpendSummary } from '../../utils/pettycashLogic.ts';
 import { MasterStatusIndicator } from './MasterStatusIndicator.tsx';
 import type {
   MasterDataCallbacks,
@@ -224,11 +226,11 @@ export function CategoriesMasterTable({
     <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
       <div className="px-5 py-4 border-b border-slate-200">
         <h2 className="text-base font-semibold text-slate-900">
-          Master Kategori Pengeluaran Kargo
+          Master Kategori Pengeluaran &amp; Mapping COA
         </h2>
         <p className="text-xs text-slate-500">
-          Mengelompokkan pengeluaran operasional secara konsisten pada grafik
-          realisasi dan laporan bulanan.
+          Mengelompokkan pengeluaran operasional dan memetakan kode akun (Chart
+          of Accounts) untuk ekspor jurnal Accurate / Jurnal.id.
         </p>
       </div>
       <div className="overflow-x-auto">
@@ -237,7 +239,8 @@ export function CategoriesMasterTable({
             <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
               <th className="py-3 px-4">Kode</th>
               <th className="py-3 px-4">Nama Kategori</th>
-              <th className="py-3 px-4">Terkait Unit Armada</th>
+              <th className="py-3 px-4">Akun COA</th>
+              <th className="py-3 px-4">Terkait Unit / Aset</th>
               <th className="py-3 px-4">Status</th>
               {canManage && <th className="py-3 px-4 text-right">Aksi</th>}
             </tr>
@@ -251,9 +254,17 @@ export function CategoriesMasterTable({
                 <td className="py-3.5 px-4 font-medium text-slate-900">
                   {cat.name}
                 </td>
+                <td className="py-3.5 px-4 text-xs">
+                  <span className="font-mono font-semibold text-slate-800 block">
+                    {cat.coaCode || `6-10-${cat.code.toUpperCase()}`}
+                  </span>
+                  <span className="text-[11px] text-slate-500">
+                    {cat.coaName || `Beban ${cat.name}`}
+                  </span>
+                </td>
                 <td className="py-3.5 px-4 text-xs text-slate-600">
                   {cat.requiresVehicle
-                    ? 'Ya (Saran pilih No. Polisi)'
+                    ? 'Ya (Saran pilih unit)'
                     : 'Opsional'}
                 </td>
                 <td className="py-3.5 px-4 whitespace-nowrap">
@@ -380,6 +391,157 @@ export function VehiclesMasterTable({
             ))}
           </tbody>
         </table>
+      </div>
+    </section>
+  );
+}
+
+interface VendorsTableProps {
+  vendors: MasterVendor[];
+  summaryMap: Map<string, VendorSpendSummary>;
+  canManage: boolean;
+  onEdit: (modal: MasterModalState) => void;
+  onViewHistory: (vendor: MasterVendor) => void;
+  onUpdateVendor: MasterDataCallbacks['onUpdateVendor'];
+}
+
+export function VendorsMasterTable({
+  vendors,
+  summaryMap,
+  canManage,
+  onEdit,
+  onViewHistory,
+  onUpdateVendor,
+}: VendorsTableProps) {
+  return (
+    <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+      <div className="px-5 py-4 border-b border-slate-200">
+        <h2 className="text-base font-semibold text-slate-900">
+          Master Vendor / Supplier Operasional
+        </h2>
+        <p className="text-xs text-slate-500">
+          Catat pemasok rutin agar pilihan vendor saat pengajuan petty cash
+          seragam, beserta akumulasi total belanja &amp; riwayat nota per
+          supplier.
+        </p>
+      </div>
+      <div className="overflow-x-auto">
+        {vendors.length === 0 ? (
+          <p className="py-12 text-center text-xs text-slate-500">
+            Belum ada vendor / supplier yang cocok dengan pencarian.
+          </p>
+        ) : (
+          <table className="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
+                <th className="py-3 px-3 whitespace-nowrap">Kode</th>
+                <th className="py-3 px-3 min-w-[200px]">Nama Vendor &amp; Kontak</th>
+                <th className="py-3 px-3 whitespace-nowrap">Kategori Default</th>
+                <th className="py-3 px-3 whitespace-nowrap">Rekening / NPWP</th>
+                <th className="py-3 px-3 text-right whitespace-nowrap">
+                  Total Belanja
+                </th>
+                <th className="py-3 px-3 whitespace-nowrap">Status</th>
+                <th className="py-3 px-3 text-right whitespace-nowrap">Aksi</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {vendors.map((v) => {
+                const stats = summaryMap.get(v.id);
+                return (
+                  <tr key={v.id} className="hover:bg-slate-50/70">
+                    <td className="py-3 px-3 font-mono text-xs font-semibold text-slate-800 whitespace-nowrap">
+                      {v.code}
+                    </td>
+                    <td className="py-3 px-3 min-w-[200px]">
+                      <p className="font-medium text-slate-900 leading-snug">
+                        {v.name}
+                      </p>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        {[v.contactName, v.phone].filter(Boolean).join(' · ') ||
+                          'Belum ada info kontak'}
+                      </p>
+                    </td>
+                    <td className="py-3 px-3 text-xs text-slate-700">
+                      {v.categoryDefault || (
+                        <span className="text-slate-400">Bebas / Umum</span>
+                      )}
+                    </td>
+                    <td className="py-3 px-3 text-xs">
+                      {v.bankName && v.bankAccount ? (
+                        <span className="font-mono text-slate-800 block whitespace-nowrap">
+                          {v.bankName} {v.bankAccount}
+                        </span>
+                      ) : (
+                        <span className="text-slate-400 block">-</span>
+                      )}
+                      {v.npwp && (
+                        <span className="font-mono text-[11px] text-slate-500 block whitespace-nowrap">
+                          NPWP: {v.npwp}
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                      <span className="font-mono tabular-nums font-semibold text-slate-900 block">
+                        {formatIDR(stats?.totalSpent ?? 0)}
+                      </span>
+                      <span className="text-[11px] text-slate-500 block">
+                        {stats?.approvedCount ?? 0} cair
+                        {stats && stats.pendingCount > 0
+                          ? ` · ${stats.pendingCount} pending`
+                          : ''}
+                      </span>
+                    </td>
+                    <td className="py-3.5 px-4 whitespace-nowrap">
+                      <MasterStatusIndicator active={v.active} />
+                    </td>
+                    <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => onViewHistory(v)}
+                          aria-label={`Riwayat belanja ${v.name}`}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                        >
+                          <History className="h-3.5 w-3.5" />
+                          <span>Riwayat</span>
+                        </button>
+                        {canManage && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onEdit({ kind: 'vendor', editing: v })
+                              }
+                              aria-label={`Ubah vendor ${v.name}`}
+                              className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                              <span>Ubah</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onUpdateVendor({
+                                  vendorId: v.id,
+                                  active: !v.active,
+                                })
+                              }
+                              aria-label={`${v.active ? 'Nonaktifkan' : 'Aktifkan'} vendor ${v.name}`}
+                              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                            >
+                              {v.active ? 'Nonaktifkan' : 'Aktifkan'}
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
       </div>
     </section>
   );

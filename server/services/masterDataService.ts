@@ -4,12 +4,14 @@ import type {
   MasterCategory,
   MasterEmployee,
   MasterVehicle,
+  MasterVendor,
 } from '../../src/types/pettycash.ts';
 import {
   validateMasterCategoryInput,
   validateMasterDepartmentInput,
   validateMasterEmployeeInput,
   validateMasterVehicleInput,
+  validateMasterVendorInput,
 } from '../../src/utils/pettycashLogic.ts';
 import { memoryDb, writeDbAtomically } from '../db.ts';
 
@@ -20,6 +22,7 @@ export function createDepartment(params: {
   monthlyBudget: number;
   lowBalanceThreshold: number;
   initialBalance?: number;
+  cashCoaCode?: string;
 }): { ok: boolean; error?: string } {
   const check = validateMasterDepartmentInput(params);
   if (!check.valid || !check.normalized) {
@@ -33,6 +36,7 @@ export function createDepartment(params: {
   const initialBalance = Number.isInteger(params.initialBalance)
     ? Math.max(0, params.initialBalance!)
     : 0;
+  const cashCoaCode = (params.cashCoaCode ?? '').trim().slice(0, 30) || undefined;
 
   const nowIso = new Date().toISOString();
   const newDept: Department = {
@@ -43,6 +47,7 @@ export function createDepartment(params: {
     monthlyBudget,
     balance: initialBalance,
     lowBalanceThreshold,
+    ...(cashCoaCode ? { cashCoaCode } : {}),
     active: true,
     updatedAt: nowIso,
   };
@@ -58,6 +63,7 @@ export function updateDepartmentConfig(params: {
   picName: string;
   monthlyBudget: number;
   lowBalanceThreshold: number;
+  cashCoaCode?: string;
   active?: boolean;
 }): { ok: boolean; error?: string } {
   const dept = memoryDb.departments.find((d) => d.id === params.departmentId);
@@ -88,6 +94,10 @@ export function updateDepartmentConfig(params: {
   dept.picName = picName;
   dept.monthlyBudget = monthlyBudget;
   dept.lowBalanceThreshold = lowBalanceThreshold;
+  if (typeof params.cashCoaCode === 'string') {
+    const cleaned = params.cashCoaCode.trim().slice(0, 30);
+    dept.cashCoaCode = cleaned || undefined;
+  }
   if (typeof params.active === 'boolean') {
     dept.active = params.active;
   }
@@ -171,6 +181,8 @@ export function updateEmployee(params: {
 export function createCategory(params: {
   code: string;
   name: string;
+  coaCode?: string;
+  coaName?: string;
   requiresVehicle: boolean;
 }): { ok: boolean; error?: string } {
   const check = validateMasterCategoryInput(params);
@@ -188,10 +200,14 @@ export function createCategory(params: {
   ) {
     return { ok: false, error: `Kategori "${name}" sudah terdaftar.` };
   }
+  const coaCode = (params.coaCode ?? '').trim().slice(0, 30) || undefined;
+  const coaName = (params.coaName ?? '').trim().slice(0, 80) || undefined;
   const newCat: MasterCategory = {
     id: `cat-${crypto.randomUUID().slice(0, 6)}`,
     code,
     name,
+    ...(coaCode ? { coaCode } : {}),
+    ...(coaName ? { coaName } : {}),
     requiresVehicle,
     active: true,
     updatedAt: new Date().toISOString(),
@@ -205,6 +221,8 @@ export function updateCategory(params: {
   categoryId: string;
   code?: string;
   name?: string;
+  coaCode?: string;
+  coaName?: string;
   requiresVehicle?: boolean;
   active?: boolean;
 }): { ok: boolean; error?: string } {
@@ -235,6 +253,12 @@ export function updateCategory(params: {
   const oldName = cat.name;
   cat.code = code;
   cat.name = name;
+  if (typeof params.coaCode === 'string') {
+    cat.coaCode = params.coaCode.trim().slice(0, 30) || undefined;
+  }
+  if (typeof params.coaName === 'string') {
+    cat.coaName = params.coaName.trim().slice(0, 80) || undefined;
+  }
   cat.requiresVehicle = requiresVehicle;
   if (typeof params.active === 'boolean') {
     cat.active = params.active;
@@ -327,4 +351,149 @@ export function updateVehicle(params: {
   veh.updatedAt = new Date().toISOString();
   writeDbAtomically(memoryDb);
   return { ok: true };
+}
+
+function ensureVendorsArray(): MasterVendor[] {
+  if (!Array.isArray(memoryDb.vendors)) {
+    memoryDb.vendors = [];
+  }
+  return memoryDb.vendors;
+}
+
+export function createVendor(params: {
+  code: string;
+  name: string;
+  categoryDefault?: string;
+  contactName?: string;
+  phone?: string;
+  email?: string;
+  address?: string;
+  npwp?: string;
+  bankName?: string;
+  bankAccount?: string;
+  notes?: string;
+}): { ok: boolean; error?: string; vendor?: MasterVendor } {
+  const check = validateMasterVendorInput(params);
+  if (!check.valid || !check.normalized) {
+    return { ok: false, error: check.error };
+  }
+  const normalized = check.normalized;
+  const list = ensureVendorsArray();
+
+  if (list.some((v) => v.code === normalized.code)) {
+    return { ok: false, error: `Kode vendor ${normalized.code} sudah terdaftar.` };
+  }
+  if (
+    list.some((v) => v.name.toLowerCase() === normalized.name.toLowerCase())
+  ) {
+    return {
+      ok: false,
+      error: `Vendor "${normalized.name}" sudah terdaftar.`,
+    };
+  }
+
+  const newVendor: MasterVendor = {
+    id: `vnd-${crypto.randomUUID().slice(0, 6)}`,
+    ...normalized,
+    active: true,
+    updatedAt: new Date().toISOString(),
+  };
+  memoryDb.vendors = [...list, newVendor];
+  writeDbAtomically(memoryDb);
+  return { ok: true, vendor: newVendor };
+}
+
+export function updateVendor(params: {
+  vendorId: string;
+  code?: string;
+  name?: string;
+  categoryDefault?: string;
+  contactName?: string;
+  phone?: string;
+  email?: string;
+  address?: string;
+  npwp?: string;
+  bankName?: string;
+  bankAccount?: string;
+  notes?: string;
+  active?: boolean;
+}): { ok: boolean; error?: string; vendor?: MasterVendor } {
+  const list = ensureVendorsArray();
+  const vendor = list.find((v) => v.id === params.vendorId);
+  if (!vendor) {
+    return { ok: false, error: 'Data vendor / supplier tidak ditemukan.' };
+  }
+
+  const check = validateMasterVendorInput({
+    code: params.code !== undefined ? params.code : vendor.code,
+    name: params.name !== undefined ? params.name : vendor.name,
+    categoryDefault:
+      params.categoryDefault !== undefined
+        ? params.categoryDefault
+        : vendor.categoryDefault,
+    contactName:
+      params.contactName !== undefined ? params.contactName : vendor.contactName,
+    phone: params.phone !== undefined ? params.phone : vendor.phone,
+    email: params.email !== undefined ? params.email : vendor.email,
+    address: params.address !== undefined ? params.address : vendor.address,
+    npwp: params.npwp !== undefined ? params.npwp : vendor.npwp,
+    bankName: params.bankName !== undefined ? params.bankName : vendor.bankName,
+    bankAccount:
+      params.bankAccount !== undefined ? params.bankAccount : vendor.bankAccount,
+    notes: params.notes !== undefined ? params.notes : vendor.notes,
+  });
+  if (!check.valid || !check.normalized) {
+    return { ok: false, error: check.error };
+  }
+
+  const normalized = check.normalized;
+  if (list.some((v) => v.id !== vendor.id && v.code === normalized.code)) {
+    return {
+      ok: false,
+      error: `Kode vendor ${normalized.code} sudah digunakan.`,
+    };
+  }
+  if (
+    list.some(
+      (v) =>
+        v.id !== vendor.id &&
+        v.name.toLowerCase() === normalized.name.toLowerCase()
+    )
+  ) {
+    return {
+      ok: false,
+      error: `Nama vendor "${normalized.name}" sudah digunakan.`,
+    };
+  }
+
+  const oldName = vendor.name;
+  vendor.code = normalized.code;
+  vendor.name = normalized.name;
+  vendor.categoryDefault = normalized.categoryDefault;
+  vendor.contactName = normalized.contactName;
+  vendor.phone = normalized.phone;
+  vendor.email = normalized.email;
+  vendor.address = normalized.address;
+  vendor.npwp = normalized.npwp;
+  vendor.bankName = normalized.bankName;
+  vendor.bankAccount = normalized.bankAccount;
+  vendor.notes = normalized.notes;
+  if (typeof params.active === 'boolean') {
+    vendor.active = params.active;
+  }
+  vendor.updatedAt = new Date().toISOString();
+
+  if (oldName !== vendor.name) {
+    memoryDb.requests = memoryDb.requests.map((r) =>
+      r.vendorId === vendor.id ? { ...r, vendorName: vendor.name } : r
+    );
+    if (Array.isArray(memoryDb.recurringExpenses)) {
+      memoryDb.recurringExpenses = memoryDb.recurringExpenses.map((t) =>
+        t.vendorId === vendor.id ? { ...t, vendorName: vendor.name } : t
+      );
+    }
+  }
+
+  writeDbAtomically(memoryDb);
+  return { ok: true, vendor };
 }

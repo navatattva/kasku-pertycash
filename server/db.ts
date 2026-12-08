@@ -17,19 +17,24 @@ import type {
   MasterCategory,
   MasterEmployee,
   MasterVehicle,
+  MasterVendor,
   PermissionKey,
   PettyCashRequest,
   RbacRole,
+  RecurringExpenseTemplate,
+  SubscriptionUsageSummary,
   TaxModuleConfig,
   TopUpRecord,
   WhatsAppDispatchLog,
   WhatsAppModuleConfig,
+  WorkspaceSubscription,
 } from '../src/types/pettycash.ts';
 import {
   hasPermission,
   isPeriodClosed,
   resolveBusinessProfile,
 } from '../src/utils/pettycashLogic.ts';
+import { resolveSubscription } from '../src/utils/subscriptionPlans.ts';
 import { verifyActivityLogsIntegrity } from './activityLogUtils.ts';
 import {
   checkPostgresHealth,
@@ -72,11 +77,14 @@ export interface AuthSessionRecord {
 export interface PersistedDatabase {
   schemaVersion: number;
   businessProfile: BusinessProfileConfig;
+  subscription: WorkspaceSubscription;
   departments: Department[];
   employees: MasterEmployee[];
   categories: MasterCategory[];
   vehicles: MasterVehicle[];
+  vendors: MasterVendor[];
   requests: PettyCashRequest[];
+  recurringExpenses: RecurringExpenseTemplate[];
   topUps: TopUpRecord[];
   opnames: CashOpnameRecord[];
   downPayments: DownPaymentRecord[];
@@ -164,6 +172,11 @@ function readLocalFileDatabase(): PersistedDatabase {
       throw new Error('Schema version mismatch');
     }
     parsed.businessProfile = resolveBusinessProfile(parsed.businessProfile);
+    parsed.subscription = resolveSubscription(parsed.subscription);
+    parsed.vendors = Array.isArray(parsed.vendors) ? parsed.vendors : [];
+    parsed.recurringExpenses = Array.isArray(parsed.recurringExpenses)
+      ? parsed.recurringExpenses
+      : [];
     return parsed;
   } catch {
     const seed = createSeedDatabase();
@@ -187,11 +200,21 @@ export async function initDatabase(): Promise<'postgres' | 'file'> {
   if (isPostgresStorageEnabled()) {
     const loaded = await initPostgresDatabase();
     loaded.businessProfile = resolveBusinessProfile(loaded.businessProfile);
+    loaded.subscription = resolveSubscription(loaded.subscription);
+    loaded.recurringExpenses = Array.isArray(loaded.recurringExpenses)
+      ? loaded.recurringExpenses
+      : [];
+    loaded.vendors = Array.isArray(loaded.vendors) ? loaded.vendors : [];
     Object.assign(memoryDb, loaded);
     return 'postgres';
   }
   const localDb = readLocalFileDatabase();
   localDb.businessProfile = resolveBusinessProfile(localDb.businessProfile);
+  localDb.subscription = resolveSubscription(localDb.subscription);
+  localDb.recurringExpenses = Array.isArray(localDb.recurringExpenses)
+    ? localDb.recurringExpenses
+    : [];
+  localDb.vendors = Array.isArray(localDb.vendors) ? localDb.vendors : [];
   Object.assign(memoryDb, localDb);
   return 'file';
 }
@@ -268,6 +291,34 @@ export function toPublicAuthSession(
   };
 }
 
+export function computeSubscriptionUsage(
+  nowIso: string = new Date().toISOString()
+): SubscriptionUsageSummary {
+  const monthKey = nowIso.slice(0, 7);
+  const activeUsers = memoryDb.authUsers.filter((u) => u.active).length;
+  const activeDepartments = memoryDb.departments.filter(
+    (d) => d.active !== false
+  ).length;
+  const monthlyRequests = memoryDb.requests.filter((r) => {
+    const refDate = String(r.createdAt || '');
+    return refDate.startsWith(monthKey);
+  }).length;
+  const activeVendors = Array.isArray(memoryDb.vendors)
+    ? memoryDb.vendors.filter((v) => v.active).length
+    : 0;
+  const activeRecurringTemplates = Array.isArray(memoryDb.recurringExpenses)
+    ? memoryDb.recurringExpenses.filter((t) => t.active).length
+    : 0;
+  return {
+    activeUsers,
+    activeDepartments,
+    monthlyRequests,
+    activeVendors,
+    activeRecurringTemplates,
+    monthKey,
+  };
+}
+
 export function getSnapshot(
   viewerPermissions?: readonly PermissionKey[]
 ): AppStateSnapshot {
@@ -276,14 +327,21 @@ export function getSnapshot(
     viewerPermissions,
     'activity_log:view'
   );
+  const nowIso = new Date().toISOString();
 
   return {
     businessProfile: resolveBusinessProfile(memoryDb.businessProfile),
+    subscription: resolveSubscription(memoryDb.subscription, nowIso),
+    subscriptionUsage: computeSubscriptionUsage(nowIso),
     departments: memoryDb.departments,
     employees: memoryDb.employees,
     categories: memoryDb.categories,
     vehicles: memoryDb.vehicles,
+    vendors: Array.isArray(memoryDb.vendors) ? memoryDb.vendors : [],
     requests: memoryDb.requests,
+    recurringExpenses: Array.isArray(memoryDb.recurringExpenses)
+      ? memoryDb.recurringExpenses
+      : [],
     topUps: memoryDb.topUps,
     opnames: memoryDb.opnames,
     downPayments: memoryDb.downPayments,

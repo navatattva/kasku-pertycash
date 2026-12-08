@@ -121,3 +121,32 @@ export {
   type IndustryPresetDefinition,
   type IndustryPresetDepartmentSeed,
 } from './logic/industryPresets.ts';
+export {
+  DEFAULT_CASH_COA_CODE,
+  DEFAULT_EXPENSE_COA_CODE,
+  DEFAULT_PPH21_PAYABLE_COA_CODE,
+  DEFAULT_PPH23_PAYABLE_COA_CODE,
+  DEFAULT_PPN_INPUT_COA_CODE,
+  MAX_LINE_ITEMS_PER_REQUEST,
+  RECURRING_FREQUENCY_LABELS,
+  VALID_RECURRING_FREQUENCIES,
+  buildAccountingJournalEntries,
+  computeNextDueDate,
+  generateAccountingJournalCsv,
+  getRecurringDueStatus,
+  isValidIsoDateOnly,
+  normalizeAndValidateLineItems,
+  resolveCategoryCoa,
+  resolveDepartmentCashCoa,
+  validateRecurringTemplateInput,
+  type LineItemValidationResult,
+  type RawLineItemInput,
+} from './logic/accountingAndRecurring.ts';
+export {
+  summarizeVendorSpend,
+  validateMasterVendorInput,
+  type NormalizedMasterVendorInput,
+  type RawMasterVendorInput,
+  type VendorSpendSummary,
+  type VendorValidationResult,
+} from './logic/vendors.ts';

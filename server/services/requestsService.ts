@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import type {
   ExpenseCategory,
+  PettyCashLineItem,
   PettyCashRequest,
   TaxCalculationInfo,
   TaxSchemeId,
@@ -14,8 +15,10 @@ import {
   checkSelfApprovalGuard,
   createInitialDirectorApproval,
   evaluateFraudGuards,
+  normalizeAndValidateLineItems,
   processApprovalTransition,
   validateRequestSubmission,
+  type RawLineItemInput,
 } from '../../src/utils/pettycashLogic.ts';
 import { normalizeRefCode } from '../../src/utils/formatters.ts';
 import {
@@ -32,13 +35,16 @@ export function createPettyCashRequest(payload: {
   requesterName: string;
   title: string;
   category: ExpenseCategory;
+  lineItems?: RawLineItemInput[];
   vehicleId?: string;
+  vendorId?: string;
   amount: number;
   taxType?: TaxSchemeId;
   notes?: string;
   receiptRef?: string;
   receiptImageUrl?: string;
   receiptImageName?: string;
+  recurringTemplateId?: string;
 }): { ok: boolean; error?: string; request?: PettyCashRequest } {
   const dept = memoryDb.departments.find((d) => d.id === payload.departmentId);
 
@@ -60,9 +66,45 @@ export function createPettyCashRequest(payload: {
     return { ok: false, error: 'Unit armada tidak ditemukan atau nonaktif.' };
   }
 
+  const vendorList = Array.isArray(memoryDb.vendors) ? memoryDb.vendors : [];
+  const vendor = payload.vendorId
+    ? vendorList.find((v) => v.id === payload.vendorId)
+    : undefined;
+  if (payload.vendorId && (!vendor || !vendor.active)) {
+    return {
+      ok: false,
+      error: 'Vendor / supplier tidak ditemukan atau berstatus nonaktif.',
+    };
+  }
+
+  let validatedLineItems: PettyCashLineItem[] | undefined;
+  let baseAmount = payload.amount;
+  let primaryCategory = payload.category;
+
+  if (Array.isArray(payload.lineItems) && payload.lineItems.length > 0) {
+    const liCheck = normalizeAndValidateLineItems(payload.lineItems);
+    if (!liCheck.valid) {
+      return { ok: false, error: liCheck.error };
+    }
+    for (const item of liCheck.items) {
+      const activeCat = memoryDb.categories.some(
+        (c) => c.active && c.name === item.category
+      );
+      if (!activeCat) {
+        return {
+          ok: false,
+          error: `Kategori "${item.category}" pada rincian item tidak ditemukan atau nonaktif.`,
+        };
+      }
+    }
+    validatedLineItems = liCheck.items;
+    baseAmount = liCheck.totalAmount;
+    primaryCategory = liCheck.items[0].category;
+  }
+
   const requestedTaxType: TaxSchemeId = payload.taxType ?? 'none';
   let taxInfo: TaxCalculationInfo | undefined;
-  let effectiveAmount = payload.amount;
+  let effectiveAmount = baseAmount;
 
   if (requestedTaxType !== 'none') {
     if (!memoryDb.taxModule.enabled) {
@@ -89,13 +131,13 @@ export function createPettyCashRequest(payload: {
         error: 'Skema pajak yang dipilih sedang dinonaktifkan pada pengaturan modul.',
       };
     }
-    if (!Number.isInteger(payload.amount) || payload.amount <= 0) {
+    if (!Number.isInteger(baseAmount) || baseAmount <= 0) {
       return {
         ok: false,
         error: 'Nominal dasar pengajuan harus berupa angka bulat Rupiah lebih dari Rp 0.',
       };
     }
-    taxInfo = calculateIndonesianTax(payload.amount, requestedTaxType);
+    taxInfo = calculateIndonesianTax(baseAmount, requestedTaxType);
     effectiveAmount = taxInfo.netDisbursed;
   }
 
@@ -160,12 +202,17 @@ export function createPettyCashRequest(payload: {
     createdByUserId: payload.createdByUserId,
     requesterName: canonicalRequesterName,
     title: payload.title.trim(),
-    category: payload.category,
+    category: primaryCategory,
+    ...(validatedLineItems ? { lineItems: validatedLineItems } : {}),
     vehicleId: vehicle?.id,
     vehiclePlate: vehicle?.plateNumber,
+    ...(vendor ? { vendorId: vendor.id, vendorName: vendor.name } : {}),
     amount: effectiveAmount,
     ...(taxInfo ? { tax: taxInfo } : {}),
     ...(fraudEval.warnings.length > 0 ? { fraudFlags: fraudEval.warnings } : {}),
+    ...(payload.recurringTemplateId
+      ? { recurringTemplateId: payload.recurringTemplateId }
+      : {}),
     notes: (payload.notes ?? '').trim().slice(0, 400),
     receiptRef: formattedRef || '-',
     receiptImageUrl: safeImageUrl,

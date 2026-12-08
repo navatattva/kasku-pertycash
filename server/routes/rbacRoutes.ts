@@ -13,6 +13,10 @@ import {
   updateSecurityPolicy,
   updateUserAccount,
 } from '../services/authService.ts';
+import {
+  assertFeatureAllowed,
+  assertQuotaAllowed,
+} from '../services/subscriptionService.ts';
 import { broadcastSnapshot } from '../sse.ts';
 
 export function registerRbacRoutes(app: Express): void {
@@ -22,6 +26,11 @@ export function registerRbacRoutes(app: Express): void {
     requirePermission('rbac:manage_roles'),
     (req, res) => {
       const body = req.body as Record<string, unknown>;
+      const roleGate = assertFeatureAllowed('custom_rbac');
+      if (!roleGate.ok) {
+        res.status(403).json({ error: roleGate.error, code: roleGate.code });
+        return;
+      }
       const result = createRbacRole({
         actorName: req.auth!.user.name,
         actorRoleName: req.auth!.role.name,
@@ -92,6 +101,11 @@ export function registerRbacRoutes(app: Express): void {
     requirePermission('rbac:manage_users'),
     (req, res) => {
       const body = req.body as Record<string, unknown>;
+      const userQuota = assertQuotaAllowed('users', 1);
+      if (!userQuota.ok) {
+        res.status(403).json({ error: userQuota.error, code: userQuota.code });
+        return;
+      }
       const result = createUserAccount({
         actorName: req.auth!.user.name,
         actorRoleName: req.auth!.role.name,

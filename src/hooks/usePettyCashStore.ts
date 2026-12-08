@@ -9,7 +9,9 @@ import {
   authorizedFetch,
   pettycashApi,
   type ApplyIndustryPresetPayload,
+  type CheckoutPlanPayload,
   type ClosePeriodPayload,
+  type ConfirmInvoicePayload,
   type CreateCategoryPayload,
   type CreateDailyClosingPayload,
   type CreateDepartmentPayload,
@@ -17,9 +19,11 @@ import {
   type CreateEmployeePayload,
   type CreateOpnamePayload,
   type CreateRbacRolePayload,
+  type CreateRecurringExpensePayload,
   type CreateRequestPayload,
   type CreateUserAccountPayload,
   type CreateVehiclePayload,
+  type CreateVendorPayload,
   type DecideDownPaymentPayload,
   type DecideRequestPayload,
   type DispatchWhatsAppPayload,
@@ -27,6 +31,8 @@ import {
   type SettleDownPaymentPayload,
   type StateResponse,
   type TopUpPayload,
+  type TriggerRecurringExpensePayload,
+  type UpdateBillingProfilePayload,
   type UpdateBusinessProfilePayload,
   type UpdateCategoryPayload,
   type UpdateDepartmentPayload,
@@ -34,10 +40,12 @@ import {
   type UpdateForecastModulePayload,
   type UpdateFraudGuardPayload,
   type UpdateRbacRolePayload,
+  type UpdateRecurringExpensePayload,
   type UpdateSecurityPolicyPayload,
   type UpdateTaxModulePayload,
   type UpdateUserAccountPayload,
   type UpdateVehiclePayload,
+  type UpdateVendorPayload,
   type UpdateWhatsAppModulePayload,
 } from '../api/pettycashApi.ts';
 import type { NavTab } from '../components/Sidebar.tsx';
@@ -331,7 +339,46 @@ export function usePettyCashStore({
       updateVehicle: (payload: UpdateVehiclePayload) =>
         executeMutation(
           () => pettycashApi.master.updateVehicle(payload),
-          () => 'Data armada berhasil diperbarui.'
+          () => 'Data unit berhasil diperbarui.'
+        ),
+
+      createVendor: (payload: CreateVendorPayload) =>
+        executeMutation(
+          () => pettycashApi.master.createVendor(payload),
+          (data) =>
+            `Vendor "${data.vendor?.name ?? payload.name}" berhasil ditambahkan.`
+        ),
+
+      updateVendor: (payload: UpdateVendorPayload) =>
+        executeMutation(
+          () => pettycashApi.master.updateVendor(payload),
+          () => 'Data vendor / supplier berhasil diperbarui.'
+        ),
+
+      createRecurring: (payload: CreateRecurringExpensePayload) =>
+        executeMutation(
+          () => pettycashApi.recurring.create(payload),
+          (data) =>
+            `Jadwal rutin "${data.template?.title ?? payload.title}" berhasil ditambahkan.`
+        ),
+
+      updateRecurring: (payload: UpdateRecurringExpensePayload) =>
+        executeMutation(
+          () => pettycashApi.recurring.update(payload),
+          () => 'Jadwal pengeluaran rutin berhasil diperbarui.'
+        ),
+
+      deleteRecurring: (templateId: string) =>
+        executeMutation(
+          () => pettycashApi.recurring.remove(templateId),
+          () => 'Jadwal pengeluaran rutin dihapus.'
+        ),
+
+      triggerRecurring: (payload: TriggerRecurringExpensePayload) =>
+        executeMutation(
+          () => pettycashApi.recurring.trigger(payload),
+          (data) =>
+            `Pengajuan ${data.request?.requestNumber ?? ''} berhasil dibuat dari jadwal rutin & jatuh tempo dimajukan.`
         ),
 
       updateBusinessProfile: (payload: UpdateBusinessProfilePayload) =>
@@ -543,6 +590,48 @@ export function usePettyCashStore({
         executeMutation(
           () => pettycashApi.rbac.updateSecurityPolicy(payload),
           () => 'Kebijakan keamanan, TTL token & rate limiter disimpan.'
+        ),
+
+      updateBillingProfile: (payload: UpdateBillingProfilePayload) =>
+        executeMutation(
+          () => pettycashApi.subscription.updateProfile(payload),
+          () => 'Kontak & email penagihan berhasil disimpan.'
+        ),
+
+      checkoutPlan: async (payload: CheckoutPlanPayload) => {
+        try {
+          const data = await pettycashApi.subscription.checkout(payload);
+          if (data.state) {
+            setState(data.state);
+          }
+          setToast({
+            message:
+              data.mode === 'switched_free'
+                ? 'Berhasil beralih ke paket Lite (Gratis).'
+                : `Invoice ${data.invoice?.invoiceNumber ?? ''} berhasil dibuat.`,
+          });
+          return { ok: true, invoice: data.invoice };
+        } catch (err) {
+          const msg =
+            err instanceof Error
+              ? err.message
+              : 'Gagal memproses perubahan paket.';
+          return { ok: false, error: msg };
+        }
+      },
+
+      confirmInvoice: (payload: ConfirmInvoicePayload) =>
+        executeMutation(
+          () => pettycashApi.subscription.confirmInvoice(payload),
+          (data) =>
+            `Pembayaran ${data.invoice?.invoiceNumber ?? ''} dikonfirmasi — paket ${data.invoice?.planName ?? ''} aktif.`
+        ),
+
+      cancelInvoice: (invoiceId: string) =>
+        executeMutation(
+          () => pettycashApi.subscription.cancelInvoice(invoiceId),
+          (data) =>
+            `Invoice ${data.invoice?.invoiceNumber ?? ''} berhasil dibatalkan.`
         ),
     }),
     [activeTab, executeMutation, onRedirectToModules]

@@ -56,6 +56,7 @@ export interface Department {
   monthlyBudget: number;
   balance: number;
   lowBalanceThreshold: number;
+  cashCoaCode?: string;
   active?: boolean;
   updatedAt: string;
 }
@@ -74,6 +75,8 @@ export interface MasterCategory {
   id: string;
   code: string;
   name: string;
+  coaCode?: string;
+  coaName?: string;
   requiresVehicle: boolean;
   active: boolean;
   updatedAt: string;
@@ -88,6 +91,69 @@ export interface MasterVehicle {
   updatedAt: string;
 }
 
+export interface MasterVendor {
+  id: string;
+  code: string;
+  name: string;
+  categoryDefault?: string;
+  contactName?: string;
+  phone?: string;
+  email?: string;
+  address?: string;
+  npwp?: string;
+  bankName?: string;
+  bankAccount?: string;
+  notes?: string;
+  active: boolean;
+  updatedAt: string;
+}
+
+export interface PettyCashLineItem {
+  id: string;
+  description: string;
+  category: ExpenseCategory;
+  amount: number;
+}
+
+export type RecurringFrequency = 'weekly' | 'monthly' | 'quarterly';
+
+export interface RecurringExpenseTemplate {
+  id: string;
+  title: string;
+  departmentId: string;
+  employeeId?: string;
+  requesterName: string;
+  category: ExpenseCategory;
+  vendorId?: string;
+  vendorName?: string;
+  amount: number;
+  frequency: RecurringFrequency;
+  dayOfMonth?: number;
+  nextDueDate: string; // YYYY-MM-DD
+  notes: string;
+  active: boolean;
+  lastGeneratedAt?: string;
+  lastRequestNumber?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type AccountingJournalFormat = 'standard' | 'accurate' | 'jurnal_id';
+
+export interface JournalEntryLine {
+  journalNo: string;
+  date: string; // YYYY-MM-DD
+  accountCode: string;
+  accountName: string;
+  description: string;
+  departmentCode: string;
+  departmentName: string;
+  debit: number;
+  credit: number;
+  reference: string;
+  sourceType: 'petty_cash' | 'kasbon_settlement';
+}
+
 export interface PettyCashRequest {
   id: string;
   requestNumber: string;
@@ -97,8 +163,11 @@ export interface PettyCashRequest {
   requesterName: string;
   title: string;
   category: ExpenseCategory;
+  lineItems?: PettyCashLineItem[];
   vehicleId?: string;
   vehiclePlate?: string;
+  vendorId?: string;
+  vendorName?: string;
   amount: number;
   tax?: TaxCalculationInfo;
   fraudFlags?: FraudFlag[];
@@ -106,6 +175,7 @@ export interface PettyCashRequest {
   receiptRef: string;
   receiptImageUrl?: string;
   receiptImageName?: string;
+  recurringTemplateId?: string;
   status: RequestStatus;
   approval: ApprovalDecisionInfo;
   createdAt: string;
@@ -562,13 +632,101 @@ export interface AuthTokenBundle {
   permissions: PermissionKey[];
 }
 
+export type SubscriptionPlanId = 'lite' | 'starter' | 'bisnis' | 'pro';
+
+export type BillingCycle = 'monthly' | 'annual';
+
+export type SubscriptionStatus =
+  | 'trialing'
+  | 'active'
+  | 'grace'
+  | 'expired'
+  | 'canceled';
+
+export type SubscriptionFeatureKey =
+  | 'multi_item_split'
+  | 'recurring_expenses'
+  | 'accounting_journal_export'
+  | 'fraud_guard'
+  | 'asset_tracking'
+  | 'custom_rbac'
+  | 'tax_module'
+  | 'forecast_module'
+  | 'whatsapp_module'
+  | 'audit_integrity';
+
+export type SubscriptionQuotaKey =
+  | 'users'
+  | 'departments'
+  | 'monthly_requests'
+  | 'vendors'
+  | 'recurring_templates';
+
+export type SubscriptionInvoiceStatus =
+  | 'pending_payment'
+  | 'paid'
+  | 'canceled';
+
+export type PaymentMethodId = 'bank_transfer' | 'qris';
+
+export interface SubscriptionInvoice {
+  id: string;
+  invoiceNumber: string;
+  planId: SubscriptionPlanId;
+  planName: string;
+  billingCycle: BillingCycle;
+  amount: number;
+  paymentMethod: PaymentMethodId;
+  status: SubscriptionInvoiceStatus;
+  issuedAt: string;
+  dueAt: string;
+  paidAt?: string;
+  canceledAt?: string;
+  payerName?: string;
+  paymentReference?: string;
+  notes?: string;
+  periodStart: string;
+  periodEnd: string;
+}
+
+export interface WorkspaceSubscription {
+  planId: SubscriptionPlanId;
+  status: SubscriptionStatus;
+  billingCycle: BillingCycle;
+  trialStartedAt: string;
+  trialEndsAt: string;
+  trialDays: number;
+  graceEndsAt?: string;
+  currentPeriodStart?: string;
+  currentPeriodEnd?: string;
+  cancelAtPeriodEnd?: boolean;
+  billingEmail?: string;
+  billingContactName?: string;
+  paymentMethod?: PaymentMethodId;
+  invoices: SubscriptionInvoice[];
+  updatedAt: string;
+}
+
+export interface SubscriptionUsageSummary {
+  activeUsers: number;
+  activeDepartments: number;
+  monthlyRequests: number;
+  activeVendors: number;
+  activeRecurringTemplates: number;
+  monthKey: string;
+}
+
 export interface AppStateSnapshot {
   businessProfile: BusinessProfileConfig;
+  subscription?: WorkspaceSubscription;
+  subscriptionUsage?: SubscriptionUsageSummary;
   departments: Department[];
   employees: MasterEmployee[];
   categories: MasterCategory[];
   vehicles: MasterVehicle[];
+  vendors?: MasterVendor[];
   requests: PettyCashRequest[];
+  recurringExpenses?: RecurringExpenseTemplate[];
   topUps: TopUpRecord[];
   opnames: CashOpnameRecord[];
   downPayments: DownPaymentRecord[];

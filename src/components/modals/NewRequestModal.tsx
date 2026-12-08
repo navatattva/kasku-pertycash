@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, X } from 'lucide-react';
+import { AlertTriangle, Plus, Split, Trash2, X } from 'lucide-react';
 import type {
   DepartmentMetrics,
   ExpenseCategory,
@@ -8,6 +8,8 @@ import type {
   MasterCategory,
   MasterEmployee,
   MasterVehicle,
+  MasterVendor,
+  PettyCashLineItem,
   PettyCashRequest,
   TaxModuleConfig,
   TaxSchemeId,
@@ -21,6 +23,7 @@ import {
 import {
   calculateIndonesianTax,
   evaluateFraudGuards,
+  MAX_LINE_ITEMS_PER_REQUEST,
   TAX_SCHEMES,
 } from '../../utils/pettycashLogic.ts';
 import {
@@ -34,6 +37,7 @@ export interface NewRequestModalProps {
   employees: MasterEmployee[];
   categories: MasterCategory[];
   vehicles: MasterVehicle[];
+  vendors?: MasterVendor[];
   existingRequests: PettyCashRequest[];
   taxModule: TaxModuleConfig;
   fraudGuard: FraudGuardConfig;
@@ -46,7 +50,9 @@ export interface NewRequestModalProps {
     requesterName: string;
     title: string;
     category: ExpenseCategory;
+    lineItems?: Omit<PettyCashLineItem, 'id'>[];
     vehicleId?: string;
+    vendorId?: string;
     amount: number;
     taxType?: TaxSchemeId;
     notes: string;
@@ -62,6 +68,7 @@ export function NewRequestModal({
   employees,
   categories,
   vehicles,
+  vendors = [],
   existingRequests,
   taxModule,
   fraudGuard,
@@ -86,6 +93,10 @@ export function NewRequestModal({
     () => vehicles.filter((v) => v.active),
     [vehicles]
   );
+  const activeVendors = useMemo(
+    () => vendors.filter((v) => v.active),
+    [vendors]
+  );
 
   const allowedTaxSchemes = useMemo(() => {
     return TAX_SCHEMES.filter((scheme) => {
@@ -106,6 +117,7 @@ export function NewRequestModal({
     activeCategories[0]?.name ?? 'BBM & Tol Armada'
   );
   const [vehicleId, setVehicleId] = useState('');
+  const [vendorId, setVendorId] = useState('');
   const [amountStr, setAmountStr] = useState('');
   const [taxType, setTaxType] = useState<TaxSchemeId>('none');
   const [receiptRef, setReceiptRef] = useState('');
@@ -113,10 +125,21 @@ export function NewRequestModal({
   const [uploadedImage, setUploadedImage] =
     useState<UploadedReceiptImage | null>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [splitMode, setSplitMode] = useState(false);
+  const [splitRows, setSplitRows] = useState<
+    Array<{ key: string; description: string; category: string; amountStr: string }>
+  >([]);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const parsedAmount = parseFormattedNumber(amountStr);
+  const splitTotal = useMemo(
+    () => splitRows.reduce((sum, r) => sum + parseFormattedNumber(r.amountStr), 0),
+    [splitRows]
+  );
+
+  const parsedAmount = splitMode ? splitTotal : parseFormattedNumber(amountStr);
+  const effectiveCategory =
+    splitMode && splitRows[0]?.category ? splitRows[0].category : category;
   const taxPreview = useMemo(() => {
     if (!taxModule.enabled || taxType === 'none' || parsedAmount <= 0) {
       return null;
@@ -228,6 +251,59 @@ export function NewRequestModal({
     }
   }
 
+  function handleToggleSplitMode() {
+    if (!splitMode) {
+      const defaultCat = category || activeCategories[0]?.name || '';
+      const secondCat = activeCategories[1]?.name ?? defaultCat;
+      setSplitRows([
+        {
+          key: `row-${Date.now()}-1`,
+          description: '',
+          category: defaultCat,
+          amountStr: amountStr || '',
+        },
+        {
+          key: `row-${Date.now()}-2`,
+          description: '',
+          category: secondCat,
+          amountStr: '',
+        },
+      ]);
+      setSplitMode(true);
+    } else {
+      if (splitTotal > 0) {
+        setAmountStr(formatNumberInput(String(splitTotal)));
+      }
+      setSplitMode(false);
+    }
+  }
+
+  function addSplitRow() {
+    if (splitRows.length >= MAX_LINE_ITEMS_PER_REQUEST) return;
+    setSplitRows((prev) => [
+      ...prev,
+      {
+        key: `row-${Date.now()}-${prev.length + 1}`,
+        description: '',
+        category: activeCategories[0]?.name ?? category,
+        amountStr: '',
+      },
+    ]);
+  }
+
+  function removeSplitRow(key: string) {
+    setSplitRows((prev) => (prev.length <= 1 ? prev : prev.filter((r) => r.key !== key)));
+  }
+
+  function updateSplitRow(
+    key: string,
+    patch: Partial<{ description: string; category: string; amountStr: string }>
+  ) {
+    setSplitRows((prev) =>
+      prev.map((r) => (r.key === key ? { ...r, ...patch } : r))
+    );
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
@@ -235,15 +311,42 @@ export function NewRequestModal({
       setError('Silakan pilih karyawan pemohon dari Data Master terlebih dahulu.');
       return;
     }
+
+    let preparedLineItems: Omit<PettyCashLineItem, 'id'>[] | undefined;
+    if (splitMode) {
+      preparedLineItems = splitRows.map((r) => ({
+        description: r.description.trim(),
+        category: r.category,
+        amount: parseFormattedNumber(r.amountStr),
+      }));
+      if (preparedLineItems.length === 0) {
+        setError('Tambahkan minimal 1 item rincian pada mode split nota.');
+        return;
+      }
+      for (let i = 0; i < preparedLineItems.length; i += 1) {
+        const it = preparedLineItems[i];
+        if (it.description.length < 2) {
+          setError(`Deskripsi item ke-${i + 1} minimal 2 karakter.`);
+          return;
+        }
+        if (!it.amount || it.amount <= 0) {
+          setError(`Nominal item ke-${i + 1} harus lebih dari Rp 0.`);
+          return;
+        }
+      }
+    }
+
     setSubmitting(true);
     const res = await onSubmit({
       departmentId,
       employeeId: selectedEmployee.id,
       requesterName: selectedEmployee.name,
       title,
-      category,
+      category: effectiveCategory,
+      ...(preparedLineItems ? { lineItems: preparedLineItems } : {}),
       vehicleId: vehicleId || undefined,
-      amount: parseFormattedNumber(amountStr),
+      vendorId: vendorId || undefined,
+      amount: parsedAmount,
       taxType: taxModule.enabled ? taxType : 'none',
       notes,
       receiptRef: normalizeRefCode(receiptRef),
@@ -261,7 +364,10 @@ export function NewRequestModal({
     setNotes('');
     setReceiptRef('');
     setVehicleId('');
+    setVendorId('');
     setUploadedImage(null);
+    setSplitMode(false);
+    setSplitRows([]);
     onClose();
   }
 
@@ -360,47 +466,162 @@ export function NewRequestModal({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label
-                htmlFor="req-category"
-                className="block text-xs font-semibold text-slate-700 mb-1"
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-slate-700">
+                {splitMode
+                  ? `Rincian Multi-Item Nota (${splitRows.length} baris)`
+                  : 'Kategori & Nominal Pengajuan'}
+              </span>
+              <button
+                type="button"
+                id="req-toggle-split"
+                onClick={handleToggleSplitMode}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                  splitMode
+                    ? 'border-emerald-700 bg-emerald-50 text-emerald-800'
+                    : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                }`}
               >
-                Kategori Pengeluaran
-              </label>
-              <select
-                id="req-category"
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
-              >
-                {activeCategories.map((c) => (
-                  <option key={c.id} value={c.name}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+                <Split className="h-3.5 w-3.5" />
+                <span>
+                  {splitMode
+                    ? 'Kembali ke 1 Kategori'
+                    : 'Pecah Multi-Item (Split Kategori)'}
+                </span>
+              </button>
             </div>
-            <div>
-              <label
-                htmlFor="req-amount"
-                className="block text-xs font-semibold text-slate-700 mb-1"
-              >
-                Nominal Pengajuan (IDR)
-              </label>
-              <input
-                id="req-amount"
-                type="text"
-                inputMode="numeric"
-                value={amountStr}
-                onChange={(e) =>
-                  setAmountStr(formatNumberInput(e.target.value))
-                }
-                placeholder="500.000"
-                required
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono tabular-nums text-slate-900 focus:border-emerald-700 focus:outline-none"
-              />
-            </div>
+
+            {!splitMode ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label
+                    htmlFor="req-category"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
+                    Kategori Pengeluaran
+                  </label>
+                  <select
+                    id="req-category"
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                  >
+                    {activeCategories.map((c) => (
+                      <option key={c.id} value={c.name}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label
+                    htmlFor="req-amount"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
+                    Nominal Pengajuan (IDR)
+                  </label>
+                  <input
+                    id="req-amount"
+                    type="text"
+                    inputMode="numeric"
+                    value={amountStr}
+                    onChange={(e) =>
+                      setAmountStr(formatNumberInput(e.target.value))
+                    }
+                    placeholder="500.000"
+                    required
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono tabular-nums text-slate-900 focus:border-emerald-700 focus:outline-none"
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 space-y-2.5">
+                <div className="space-y-2">
+                  {splitRows.map((row, idx) => (
+                    <div
+                      key={row.key}
+                      className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center"
+                    >
+                      <input
+                        type="text"
+                        aria-label={`Deskripsi item ${idx + 1}`}
+                        value={row.description}
+                        onChange={(e) =>
+                          updateSplitRow(row.key, {
+                            description: e.target.value,
+                          })
+                        }
+                        placeholder={`Item ${idx + 1} (mis. Susu / ATK)`}
+                        required
+                        className="sm:col-span-5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-emerald-700 focus:outline-none"
+                      />
+                      <select
+                        aria-label={`Kategori item ${idx + 1}`}
+                        value={row.category}
+                        onChange={(e) =>
+                          updateSplitRow(row.key, { category: e.target.value })
+                        }
+                        className="sm:col-span-4 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-emerald-700 focus:outline-none"
+                      >
+                        {activeCategories.map((c) => (
+                          <option key={c.id} value={c.name}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </select>
+                      <div className="sm:col-span-3 flex items-center gap-1.5">
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          aria-label={`Nominal item ${idx + 1}`}
+                          value={row.amountStr}
+                          onChange={(e) =>
+                            updateSplitRow(row.key, {
+                              amountStr: formatNumberInput(e.target.value),
+                            })
+                          }
+                          placeholder="150.000"
+                          required
+                          className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono tabular-nums text-slate-900 focus:border-emerald-700 focus:outline-none"
+                        />
+                        {splitRows.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => removeSplitRow(row.key)}
+                            aria-label={`Hapus item ${idx + 1}`}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-700 hover:bg-rose-50 shrink-0"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={addSplitRow}
+                    disabled={splitRows.length >= MAX_LINE_ITEMS_PER_REQUEST}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:text-emerald-800 disabled:opacity-40"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Tambah Baris Item</span>
+                  </button>
+                  <div className="text-xs text-slate-600">
+                    Total Nota:{' '}
+                    <span
+                      data-testid="split-total-display"
+                      className="font-mono tabular-nums font-bold text-slate-900"
+                    >
+                      {formatIDR(splitTotal)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           {taxModule.enabled && (
@@ -461,22 +682,57 @@ export function NewRequestModal({
             </div>
           )}
 
-          <div>
-            <label
-              htmlFor="req-title"
-              className="block text-xs font-semibold text-slate-700 mb-1"
-            >
-              Judul Keperluan
-            </label>
-            <input
-              id="req-title"
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Contoh: Pembelian bahan baku / perlengkapan operasional"
-              required
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label
+                htmlFor="req-title"
+                className="block text-xs font-semibold text-slate-700 mb-1"
+              >
+                Judul Keperluan
+              </label>
+              <input
+                id="req-title"
+                type="text"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Contoh: Pembelian bahan baku / perlengkapan operasional"
+                required
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="req-vendor"
+                className="block text-xs font-semibold text-slate-700 mb-1"
+              >
+                Vendor / Supplier (Opsional)
+              </label>
+              <select
+                id="req-vendor"
+                value={vendorId}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  setVendorId(nextId);
+                  const found = activeVendors.find((v) => v.id === nextId);
+                  if (
+                    found?.categoryDefault &&
+                    !splitMode &&
+                    activeCategories.some((c) => c.name === found.categoryDefault)
+                  ) {
+                    setCategory(found.categoryDefault);
+                  }
+                }}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+              >
+                <option value="">— Tanpa vendor / toko umum —</option>
+                {activeVendors.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.code} — {v.name}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           <div

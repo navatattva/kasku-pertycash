@@ -1,6 +1,7 @@
 import pg from 'pg';
 import type { ActivityLogEntry } from '../src/types/pettycash.ts';
 import { resolveBusinessProfile } from '../src/utils/pettycashLogic.ts';
+import { resolveSubscription } from '../src/utils/subscriptionPlans.ts';
 import type { PersistedDatabase } from './db.ts';
 import { createSeedDatabase, CURRENT_SCHEMA_VERSION } from './seed.ts';
 
@@ -10,11 +11,14 @@ type PoolType = InstanceType<typeof Pool>;
 
 const COLLECTION_KEYS = [
   'businessProfile',
+  'subscription',
   'departments',
   'employees',
   'categories',
   'vehicles',
+  'vendors',
   'requests',
+  'recurringExpenses',
   'topUps',
   'opnames',
   'downPayments',
@@ -370,6 +374,13 @@ export async function initPostgresDatabase(): Promise<PersistedDatabase> {
   }
   candidate.businessProfile = resolveBusinessProfile(
     rawMap.businessProfile as Partial<PersistedDatabase['businessProfile']> | undefined
+  );
+  candidate.recurringExpenses = Array.isArray(rawMap.recurringExpenses)
+    ? rawMap.recurringExpenses
+    : [];
+  candidate.vendors = Array.isArray(rawMap.vendors) ? rawMap.vendors : [];
+  candidate.subscription = resolveSubscription(
+    rawMap.subscription as Partial<PersistedDatabase['subscription']> | undefined
   );
 
   if (!validateLoadedDatabase(candidate)) {

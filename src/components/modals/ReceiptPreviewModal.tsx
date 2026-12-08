@@ -61,8 +61,9 @@ export function ReceiptPreviewModal({
               Bukti Nota / Invoice — {request.requestNumber}
             </h2>
             <p className="text-xs text-slate-500 truncate">
-              {request.title} · {formatIDR(request.amount)} · Ref:{' '}
-              {request.receiptRef || '-'}
+              {request.title}
+              {request.vendorName ? ` · Vendor: ${request.vendorName}` : ''} ·{' '}
+              {formatIDR(request.amount)} · Ref: {request.receiptRef || '-'}
             </p>
           </div>
           <button
@@ -74,6 +75,32 @@ export function ReceiptPreviewModal({
             <X className="h-5 w-5" />
           </button>
         </div>
+
+        {request.lineItems && request.lineItems.length > 0 && (
+          <div className="px-5 py-3 bg-slate-50 border-b border-slate-200">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+              Rincian Multi-Item ({request.lineItems.length} baris)
+            </p>
+            <div className="divide-y divide-slate-200 text-xs">
+              {request.lineItems.map((item) => (
+                <div
+                  key={item.id}
+                  className="py-1 flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <span className="font-medium text-slate-900">
+                      {item.description}
+                    </span>
+                    <span className="text-slate-500"> · {item.category}</span>
+                  </div>
+                  <span className="font-mono tabular-nums text-slate-800 whitespace-nowrap">
+                    {formatIDR(item.amount)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="bg-slate-100 p-4 flex items-center justify-center max-h-[75vh] overflow-auto">
           <SecureReceiptImage

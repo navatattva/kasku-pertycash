@@ -19,8 +19,10 @@ import type {
   FraudGuardConfig,
   IndustryPresetId,
   PermissionKey,
+  SubscriptionFeatureKey,
   TaxModuleConfig,
   WhatsAppModuleConfig,
+  WorkspaceSubscription,
 } from '../types/pettycash.ts';
 import {
   formatDateTime,
@@ -33,7 +35,19 @@ import {
   hasPermission,
   INDUSTRY_PRESETS,
 } from '../utils/pettycashLogic.ts';
+import {
+  getMinimumPlanForFeature,
+  hasPlanFeature,
+} from '../utils/subscriptionPlans.ts';
 import type { NavTab } from './Sidebar.tsx';
+
+const MODULE_FEATURE_MAP: Record<ModuleCardId, SubscriptionFeatureKey> = {
+  'fraud-guard': 'fraud_guard',
+  forecast: 'forecast_module',
+  tax: 'tax_module',
+  whatsapp: 'whatsapp_module',
+  'asset-tracking': 'asset_tracking',
+};
 
 type ModuleCardId =
   | 'fraud-guard'
@@ -44,6 +58,7 @@ type ModuleCardId =
 
 interface ModulesViewProps {
   businessProfile: BusinessProfileConfig;
+  subscription?: WorkspaceSubscription;
   taxModule: TaxModuleConfig;
   forecastModule: ForecastModuleConfig;
   fraudGuard: FraudGuardConfig;
@@ -97,6 +112,7 @@ interface ModulesViewProps {
 
 export function ModulesView({
   businessProfile,
+  subscription,
   taxModule,
   forecastModule,
   fraudGuard,
@@ -676,27 +692,49 @@ export function ModulesView({
                   )}
                 </div>
 
-                {canManageModules ? (
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={card.enabled}
-                    aria-label={card.toggleLabel}
-                    disabled={isBusy}
-                    onClick={card.onToggle}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 disabled:opacity-50 ${
-                      card.enabled
-                        ? 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
-                        : 'bg-emerald-700 text-white hover:bg-emerald-800'
-                    }`}
-                  >
-                    {card.enabled ? 'Nonaktifkan' : card.toggleLabel}
-                  </button>
-                ) : (
-                  <span className="text-[11px] font-medium text-slate-400">
-                    Mode Baca
-                  </span>
-                )}
+                {(() => {
+                  const reqFeature = MODULE_FEATURE_MAP[card.id];
+                  const isLockedByPlan =
+                    !card.enabled &&
+                    Boolean(subscription) &&
+                    !hasPlanFeature(subscription, reqFeature);
+                  if (isLockedByPlan) {
+                    const minPlan = getMinimumPlanForFeature(reqFeature);
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => onNavigateTab('billing')}
+                        className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900 transition-colors hover:bg-amber-100 whitespace-nowrap shrink-0"
+                      >
+                        Upgrade · {minPlan.name}
+                      </button>
+                    );
+                  }
+                  if (canManageModules) {
+                    return (
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={card.enabled}
+                        aria-label={card.toggleLabel}
+                        disabled={isBusy}
+                        onClick={card.onToggle}
+                        className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 disabled:opacity-50 ${
+                          card.enabled
+                            ? 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
+                            : 'bg-emerald-700 text-white hover:bg-emerald-800'
+                        }`}
+                      >
+                        {card.enabled ? 'Nonaktifkan' : card.toggleLabel}
+                      </button>
+                    );
+                  }
+                  return (
+                    <span className="text-[11px] font-medium text-slate-400">
+                      Mode Baca
+                    </span>
+                  );
+                })()}
               </div>
             </article>
           );

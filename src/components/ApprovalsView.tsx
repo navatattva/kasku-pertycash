@@ -208,12 +208,24 @@ export function ApprovalsView({
                       <span aria-hidden="true">·</span>
                       <span>{dept?.name ?? req.departmentId}</span>
                       <span aria-hidden="true">·</span>
-                      <span>{req.category}</span>
+                      <span>
+                        {req.lineItems && req.lineItems.length > 0
+                          ? `Split ${req.lineItems.length} item`
+                          : req.category}
+                      </span>
                       {req.vehiclePlate && (
                         <>
                           <span aria-hidden="true">·</span>
                           <span className="font-mono font-medium text-slate-700">
                             {req.vehiclePlate}
+                          </span>
+                        </>
+                      )}
+                      {req.vendorName && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-medium text-slate-700">
+                            Vendor: {req.vendorName}
                           </span>
                         </>
                       )}
@@ -233,8 +245,29 @@ export function ApprovalsView({
                       <p className="text-sm text-slate-600">{req.notes}</p>
                     )}
 
+                    {req.lineItems && req.lineItems.length > 0 && (
+                      <div className="mt-2 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs divide-y divide-slate-200/80">
+                        {req.lineItems.map((item) => (
+                          <div
+                            key={item.id}
+                            className="py-1 flex items-center justify-between gap-3"
+                          >
+                            <span className="text-slate-700 truncate">
+                              <strong className="font-medium text-slate-900">
+                                {item.description}
+                              </strong>{' '}
+                              · {item.category}
+                            </span>
+                            <span className="font-mono tabular-nums text-slate-800 whitespace-nowrap">
+                              {formatIDR(item.amount)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
                     <p className="text-xs text-slate-500">
-                      Ref. Bukti / Surat Jalan:{' '}
+                      Ref. Bukti / Nota:{' '}
                       <span className="font-mono text-slate-700">
                         {req.receiptRef || '-'}
                       </span>

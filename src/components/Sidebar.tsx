@@ -2,7 +2,9 @@ import {
   Banknote,
   BookOpen,
   Building2,
+  CalendarClock,
   CheckSquare,
+  CreditCard,
   Database,
   FileBarChart2,
   History,
@@ -31,12 +33,14 @@ export type NavTab =
   | 'dashboard'
   | 'approvals'
   | 'down-payments'
+  | 'recurring'
   | 'departments'
   | 'closing'
   | 'reports'
   | 'activity-log'
   | 'master'
   | 'modules'
+  | 'billing'
   | 'wiki'
   | 'fraud-guard'
   | 'forecast'
@@ -57,6 +61,7 @@ interface SidebarProps {
   pendingForRoleCount: number;
   totalPendingCount: number;
   activeKasbonCount?: number;
+  dueRecurringCount?: number;
   taxModuleEnabled: boolean;
   forecastModuleEnabled: boolean;
   fraudGuardEnabled: boolean;
@@ -103,6 +108,7 @@ export function Sidebar({
   pendingForRoleCount,
   totalPendingCount,
   activeKasbonCount = 0,
+  dueRecurringCount = 0,
   taxModuleEnabled,
   forecastModuleEnabled,
   fraudGuardEnabled,
@@ -163,6 +169,7 @@ export function Sidebar({
         { id: 'dashboard', label: 'Dashboard Real-Time', icon: LayoutDashboard },
         { id: 'approvals', label: 'Approval Direktur', icon: CheckSquare },
         { id: 'down-payments', label: 'Kasbon & Realisasi', icon: Banknote },
+        { id: 'recurring', label: 'Pengeluaran Rutin', icon: CalendarClock },
         { id: 'departments', label: `Saldo ${unitLabel}`, icon: Building2 },
         { id: 'closing', label: 'Tutup Kas & Periode', icon: Lock },
       ],
@@ -187,6 +194,7 @@ export function Sidebar({
       groupLabel: 'Sistem & Keamanan',
       items: [
         { id: 'modules', label: 'Pusat Modul', icon: Layers },
+        { id: 'billing', label: 'Langganan & Paket', icon: CreditCard },
         { id: 'rbac', label: 'Role, Permission & Aksi', icon: KeyRound },
         { id: 'wiki', label: 'Panduan & Wiki Fitur', icon: BookOpen },
       ],
@@ -281,6 +289,11 @@ export function Sidebar({
                       {showKasbonCount && (
                         <span className="font-mono tabular-nums text-xs font-semibold text-amber-700">
                           {activeKasbonCount}
+                        </span>
+                      )}
+                      {item.id === 'recurring' && dueRecurringCount > 0 && (
+                        <span className="font-mono tabular-nums text-xs font-semibold text-rose-700">
+                          {dueRecurringCount}
                         </span>
                       )}
                       {item.id === 'modules' && (

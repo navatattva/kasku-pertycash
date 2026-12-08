@@ -24,15 +24,25 @@ import {
   formatShortDate,
 } from '../utils/formatters.ts';
 import {
+  buildAccountingJournalEntries,
+  generateAccountingJournalCsv,
   generateMonthlyReport,
   generateReportCsv,
   generateVehicleComparisonCsv,
   hasPermission,
   isPeriodClosed,
+  summarizeVendorSpend,
 } from '../utils/pettycashLogic.ts';
+import type {
+  AccountingJournalFormat,
+  MasterCategory,
+  MasterVendor,
+} from '../types/pettycash.ts';
 
 interface ReportsViewProps {
   departments: Department[];
+  categories?: MasterCategory[];
+  vendors?: MasterVendor[];
   vehicles: MasterVehicle[];
   requests: PettyCashRequest[];
   topUps: TopUpRecord[];
@@ -69,6 +79,8 @@ function formatMomBadge(deltaAmount: number, deltaPct: number | null) {
 
 export function ReportsView({
   departments,
+  categories = [],
+  vendors = [],
   vehicles,
   requests,
   topUps,
@@ -83,6 +95,9 @@ export function ReportsView({
   onPreviewReceipt,
 }: ReportsViewProps) {
   const canExport = hasPermission(userPermissions, 'reports:export');
+  const [journalFormat, setJournalFormat] =
+    useState<AccountingJournalFormat>('standard');
+  const [showJournalPreview, setShowJournalPreview] = useState(false);
   const availableMonths = useMemo(() => {
     const set = new Set<string>([defaultMonthKey]);
     for (const req of requests) {
@@ -161,13 +176,66 @@ export function ReportsView({
   );
   const topVehicle = vehicleOnlyRows[0];
 
+  const journalEntries = useMemo(
+    () =>
+      buildAccountingJournalEntries({
+        monthKey: selectedMonth,
+        departments,
+        categories,
+        requests,
+        downPayments,
+        filterDepartmentId: selectedDeptId === 'all' ? undefined : selectedDeptId,
+      }),
+    [selectedMonth, departments, categories, requests, downPayments, selectedDeptId]
+  );
+
+  const journalTotals = useMemo(() => {
+    const debit = journalEntries.reduce((s, e) => s + e.debit, 0);
+    const credit = journalEntries.reduce((s, e) => s + e.credit, 0);
+    return { debit, credit, balanced: debit === credit };
+  }, [journalEntries]);
+
+  const monthlyVendorSpend = useMemo(() => {
+    if (vendors.length === 0) return [];
+    return summarizeVendorSpend({
+      vendors,
+      requests,
+      monthKey: selectedMonth,
+      departmentId: selectedDeptId,
+    })
+      .filter((s) => s.approvedCount > 0)
+      .sort((a, b) => b.totalSpent - a.totalSpent);
+  }, [vendors, requests, selectedMonth, selectedDeptId]);
+
   function handleDownloadCsv() {
     const csv = generateReportCsv(report, departments, showTaxSection);
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = `laporan-petty-cash-kargo-${selectedMonth}.csv`;
+    anchor.download = `laporan-petty-cash-${selectedMonth}.csv`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    document.body.removeChild(anchor);
+    URL.revokeObjectURL(url);
+  }
+
+  function handleDownloadJournalCsv() {
+    const csv = generateAccountingJournalCsv({
+      entries: journalEntries,
+      format: journalFormat,
+    });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    const suffix =
+      journalFormat === 'accurate'
+        ? 'accurate'
+        : journalFormat === 'jurnal_id'
+        ? 'jurnal-id'
+        : 'standar';
+    anchor.download = `jurnal-akuntansi-${suffix}-${selectedMonth}.csv`;
     document.body.appendChild(anchor);
     anchor.click();
     document.body.removeChild(anchor);
@@ -180,7 +248,7 @@ export function ReportsView({
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = `laporan-biaya-armada-mom-${selectedMonth}.csv`;
+    anchor.download = `laporan-biaya-unit-mom-${selectedMonth}.csv`;
     document.body.appendChild(anchor);
     anchor.click();
     document.body.removeChild(anchor);
@@ -222,7 +290,7 @@ export function ReportsView({
               htmlFor="report-dept-select"
               className="block text-xs font-medium text-slate-500 mb-1"
             >
-              Cakupan Divisi
+              Cakupan {unitLabel}
             </label>
             <select
               id="report-dept-select"
@@ -230,7 +298,7 @@ export function ReportsView({
               onChange={(e) => setSelectedDeptId(e.target.value)}
               className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-emerald-700 focus:outline-none"
             >
-              <option value="all">Semua Divisi Kargo</option>
+              <option value="all">Semua {unitLabel}</option>
               {departments.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name}
@@ -261,6 +329,121 @@ export function ReportsView({
           </div>
         )}
       </div>
+
+      {/* Accounting Journal Export (COA) */}
+      <section
+        aria-label="Export Jurnal Akuntansi COA"
+        className="no-print bg-white border border-slate-200 rounded-xl overflow-hidden"
+      >
+        <div className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-semibold text-slate-900">
+              Export Jurnal Akuntansi (Chart of Accounts / COA)
+            </h3>
+            <p className="text-xs text-slate-500">
+              {journalEntries.length} baris jurnal (
+              <span className="font-mono tabular-nums text-slate-700">
+                Debit {formatIDR(journalTotals.debit)} · Kredit{' '}
+                {formatIDR(journalTotals.credit)}
+              </span>{' '}
+              {journalTotals.balanced ? '· Seimbang' : '· Cek Selisih'}). Atur
+              kode akun di <strong>Data Master → Kategori Biaya</strong>.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              id="journal-format-select"
+              aria-label="Format Jurnal Akuntansi"
+              value={journalFormat}
+              onChange={(e) =>
+                setJournalFormat(e.target.value as AccountingJournalFormat)
+              }
+              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:border-emerald-700 focus:outline-none"
+            >
+              <option value="standard">Standar Umum (Debit/Kredit)</option>
+              <option value="accurate">Accurate Online CSV</option>
+              <option value="jurnal_id">Jurnal.id / Mekari CSV</option>
+            </select>
+            <button
+              type="button"
+              onClick={() => setShowJournalPreview((v) => !v)}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 whitespace-nowrap"
+            >
+              {showJournalPreview ? 'Sembunyikan Pratinjau' : 'Lihat Pratinjau'}
+            </button>
+            {canExport && (
+              <button
+                type="button"
+                id="btn-export-journal-csv"
+                disabled={journalEntries.length === 0}
+                onClick={handleDownloadJournalCsv}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-40 whitespace-nowrap"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>Unduh Jurnal CSV</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {showJournalPreview && (
+          <div className="border-t border-slate-200 overflow-x-auto max-h-72 overflow-y-auto">
+            {journalEntries.length === 0 ? (
+              <p className="py-6 text-center text-xs text-slate-500">
+                Belum ada transaksi dicairkan atau kasbon terealisasi pada bulan{' '}
+                {formatMonthLabel(selectedMonth)}.
+              </p>
+            ) : (
+              <table className="w-full text-left border-collapse text-xs">
+                <thead className="sticky top-0 bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
+                  <tr>
+                    <th className="py-2.5 px-2.5 whitespace-nowrap">No. Jurnal</th>
+                    <th className="py-2.5 px-2.5 whitespace-nowrap">Tanggal</th>
+                    <th className="py-2.5 px-2.5">Akun COA</th>
+                    <th className="py-2.5 px-2.5">Keterangan</th>
+                    <th className="py-2.5 px-2.5 text-right whitespace-nowrap">Debit</th>
+                    <th className="py-2.5 px-2.5 text-right whitespace-nowrap">Kredit</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {journalEntries.map((line, idx) => (
+                    <tr key={`${line.journalNo}-${idx}`} className="hover:bg-slate-50/70">
+                      <td className="py-2 px-2.5 font-mono text-[11px] text-slate-700 whitespace-nowrap">
+                        {line.journalNo}
+                      </td>
+                      <td className="py-2 px-2.5 font-mono text-[11px] text-slate-600 whitespace-nowrap">
+                        {line.date}
+                      </td>
+                      <td
+                        className="py-2 px-2.5 max-w-[210px] truncate"
+                        title={`${line.accountCode} ${line.accountName}`}
+                      >
+                        <span className="font-mono font-semibold text-slate-900">
+                          {line.accountCode}
+                        </span>{' '}
+                        <span className="text-slate-500">{line.accountName}</span>
+                      </td>
+                      <td
+                        className="py-2 px-2.5 text-slate-700 max-w-[190px] truncate"
+                        title={line.description}
+                      >
+                        {line.description}
+                      </td>
+                      <td className="py-2 px-2.5 text-right font-mono tabular-nums text-slate-900 whitespace-nowrap">
+                        {line.debit > 0 ? formatIDR(line.debit) : '-'}
+                      </td>
+                      <td className="py-2 px-2.5 text-right font-mono tabular-nums text-slate-900 whitespace-nowrap">
+                        {line.credit > 0 ? formatIDR(line.credit) : '-'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        )}
+      </section>
 
       {closedPeriodInfo && (
         <div
@@ -830,6 +1013,65 @@ export function ReportsView({
                     </tr>
                   );
                 })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {monthlyVendorSpend.length > 0 && (
+        <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-200">
+            <h3 className="text-base font-semibold text-slate-900">
+              Ringkasan Belanja per Vendor / Supplier —{' '}
+              {formatMonthLabel(selectedMonth)}
+            </h3>
+            <p className="text-xs text-slate-500">
+              Total pengeluaran petty cash yang telah dicairkan berdasarkan
+              pemasok terdaftar.
+            </p>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 font-semibold">
+                  <th className="py-3 px-4 whitespace-nowrap">Kode</th>
+                  <th className="py-3 px-4">Vendor / Supplier</th>
+                  <th className="py-3 px-4">Kategori Dominan</th>
+                  <th className="py-3 px-4 text-right whitespace-nowrap">
+                    Transaksi
+                  </th>
+                  <th className="py-3 px-4 text-right whitespace-nowrap">
+                    Rata-Rata Nota
+                  </th>
+                  <th className="py-3 px-4 text-right whitespace-nowrap">
+                    Total Belanja
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {monthlyVendorSpend.map((row) => (
+                  <tr key={row.vendorId} className="hover:bg-slate-50/70">
+                    <td className="py-2.5 px-4 font-mono font-semibold text-slate-800 whitespace-nowrap">
+                      {row.vendorCode}
+                    </td>
+                    <td className="py-2.5 px-4 font-medium text-slate-900">
+                      {row.vendorName}
+                    </td>
+                    <td className="py-2.5 px-4 text-slate-600">
+                      {row.topCategory || row.categoryDefault || '-'}
+                    </td>
+                    <td className="py-2.5 px-4 text-right font-mono tabular-nums text-slate-700 whitespace-nowrap">
+                      {row.approvedCount}x
+                    </td>
+                    <td className="py-2.5 px-4 text-right font-mono tabular-nums text-slate-600 whitespace-nowrap">
+                      {formatIDR(row.averageSpent)}
+                    </td>
+                    <td className="py-2.5 px-4 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">
+                      {formatIDR(row.totalSpent)}
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>

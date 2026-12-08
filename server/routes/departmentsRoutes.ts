@@ -12,6 +12,7 @@ import {
   createDepartment,
   updateDepartmentConfig,
 } from '../services/masterDataService.ts';
+import { assertQuotaAllowed } from '../services/subscriptionService.ts';
 import { broadcastSnapshot } from '../sse.ts';
 
 export function registerDepartmentRoutes(app: Express): void {
@@ -44,6 +45,11 @@ export function registerDepartmentRoutes(app: Express): void {
     requirePermission('master:manage'),
     (req, res) => {
       const body = req.body as Record<string, unknown>;
+      const quotaGate = assertQuotaAllowed('departments', 1);
+      if (!quotaGate.ok) {
+        res.status(403).json({ error: quotaGate.error, code: quotaGate.code });
+        return;
+      }
       const result = createDepartment({
         code: String(body?.code ?? ''),
         name: String(body?.name ?? ''),
@@ -51,6 +57,8 @@ export function registerDepartmentRoutes(app: Express): void {
         monthlyBudget: Number(body?.monthlyBudget),
         lowBalanceThreshold: Number(body?.lowBalanceThreshold ?? 0),
         initialBalance: Number(body?.initialBalance ?? 0),
+        cashCoaCode:
+          typeof body?.cashCoaCode === 'string' ? body.cashCoaCode : undefined,
       });
 
       if (!result.ok) {
@@ -76,6 +84,8 @@ export function registerDepartmentRoutes(app: Express): void {
         picName: String(body?.picName ?? ''),
         monthlyBudget: Number(body?.monthlyBudget),
         lowBalanceThreshold: Number(body?.lowBalanceThreshold),
+        cashCoaCode:
+          typeof body?.cashCoaCode === 'string' ? body.cashCoaCode : undefined,
         active: typeof body?.active === 'boolean' ? body.active : undefined,
       });
 

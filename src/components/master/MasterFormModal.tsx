@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
-import type { Department } from '../../types/pettycash.ts';
+import type { Department, MasterCategory } from '../../types/pettycash.ts';
 import {
   formatNumberInput,
   normalizeCode,
@@ -16,12 +16,14 @@ import type {
 interface MasterFormModalProps extends MasterDataCallbacks {
   modal: NonNullable<MasterModalState>;
   departments: Department[];
+  categories: MasterCategory[];
   onClose: () => void;
 }
 
 export function MasterFormModal({
   modal,
   departments,
+  categories,
   onClose,
   onCreateDepartment,
   onUpdateDepartment,
@@ -29,6 +31,8 @@ export function MasterFormModal({
   onUpdateEmployee,
   onCreateCategory,
   onUpdateCategory,
+  onCreateVendor,
+  onUpdateVendor,
   onCreateVehicle,
   onUpdateVehicle,
 }: MasterFormModalProps) {
@@ -57,6 +61,11 @@ export function MasterFormModal({
   );
   const [deptInitialBalanceStr, setDeptInitialBalanceStr] =
     useState('5.000.000');
+  const [deptCashCoaCode, setDeptCashCoaCode] = useState(
+    modal.kind === 'department' && modal.editing
+      ? modal.editing.cashCoaCode ?? ''
+      : ''
+  );
 
   // Employee fields
   const [empCode, setEmpCode] = useState(
@@ -81,10 +90,63 @@ export function MasterFormModal({
   const [catName, setCatName] = useState(
     modal.kind === 'category' && modal.editing ? modal.editing.name : ''
   );
+  const [catCoaCode, setCatCoaCode] = useState(
+    modal.kind === 'category' && modal.editing
+      ? modal.editing.coaCode ?? ''
+      : ''
+  );
+  const [catCoaName, setCatCoaName] = useState(
+    modal.kind === 'category' && modal.editing
+      ? modal.editing.coaName ?? ''
+      : ''
+  );
   const [catRequiresVehicle, setCatRequiresVehicle] = useState(
     modal.kind === 'category' && modal.editing
       ? modal.editing.requiresVehicle
       : false
+  );
+
+  // Vendor fields
+  const [vndCode, setVndCode] = useState(
+    modal.kind === 'vendor' && modal.editing ? modal.editing.code : ''
+  );
+  const [vndName, setVndName] = useState(
+    modal.kind === 'vendor' && modal.editing ? modal.editing.name : ''
+  );
+  const [vndCategoryDefault, setVndCategoryDefault] = useState(
+    modal.kind === 'vendor' && modal.editing
+      ? modal.editing.categoryDefault ?? ''
+      : ''
+  );
+  const [vndContact, setVndContact] = useState(
+    modal.kind === 'vendor' && modal.editing
+      ? modal.editing.contactName ?? ''
+      : ''
+  );
+  const [vndPhone, setVndPhone] = useState(
+    modal.kind === 'vendor' && modal.editing ? modal.editing.phone ?? '' : ''
+  );
+  const [vndEmail, setVndEmail] = useState(
+    modal.kind === 'vendor' && modal.editing ? modal.editing.email ?? '' : ''
+  );
+  const [vndNpwp, setVndNpwp] = useState(
+    modal.kind === 'vendor' && modal.editing ? modal.editing.npwp ?? '' : ''
+  );
+  const [vndBankName, setVndBankName] = useState(
+    modal.kind === 'vendor' && modal.editing
+      ? modal.editing.bankName ?? ''
+      : ''
+  );
+  const [vndBankAccount, setVndBankAccount] = useState(
+    modal.kind === 'vendor' && modal.editing
+      ? modal.editing.bankAccount ?? ''
+      : ''
+  );
+  const [vndAddress, setVndAddress] = useState(
+    modal.kind === 'vendor' && modal.editing ? modal.editing.address ?? '' : ''
+  );
+  const [vndNotes, setVndNotes] = useState(
+    modal.kind === 'vendor' && modal.editing ? modal.editing.notes ?? '' : ''
   );
 
   // Vehicle fields
@@ -113,6 +175,10 @@ export function MasterFormModal({
       ? modal.editing
         ? 'Ubah Kategori Biaya'
         : 'Tambah Kategori Biaya Baru'
+      : modal.kind === 'vendor'
+      ? modal.editing
+        ? 'Ubah Vendor / Supplier'
+        : 'Tambah Vendor / Supplier Baru'
       : modal.editing
       ? 'Ubah Unit Armada'
       : 'Tambah Unit Armada Baru';
@@ -134,6 +200,7 @@ export function MasterFormModal({
           picName: normalizePersonName(deptPic),
           monthlyBudget,
           lowBalanceThreshold,
+          cashCoaCode: deptCashCoaCode.trim(),
         });
       } else {
         res = await onCreateDepartment({
@@ -143,6 +210,7 @@ export function MasterFormModal({
           monthlyBudget,
           lowBalanceThreshold,
           initialBalance: parseFormattedNumber(deptInitialBalanceStr),
+          cashCoaCode: deptCashCoaCode.trim() || undefined,
         });
       }
     } else if (modal.kind === 'employee') {
@@ -168,14 +236,40 @@ export function MasterFormModal({
           categoryId: modal.editing.id,
           code: normalizeCode(catCode),
           name: catName,
+          coaCode: catCoaCode.trim(),
+          coaName: catCoaName.trim(),
           requiresVehicle: catRequiresVehicle,
         });
       } else {
         res = await onCreateCategory({
           code: normalizeCode(catCode),
           name: catName,
+          coaCode: catCoaCode.trim() || undefined,
+          coaName: catCoaName.trim() || undefined,
           requiresVehicle: catRequiresVehicle,
         });
+      }
+    } else if (modal.kind === 'vendor') {
+      const payload = {
+        code: normalizeCode(vndCode),
+        name: vndName.trim(),
+        categoryDefault: vndCategoryDefault.trim(),
+        contactName: vndContact.trim(),
+        phone: vndPhone.trim(),
+        email: vndEmail.trim(),
+        npwp: vndNpwp.trim(),
+        bankName: vndBankName.trim(),
+        bankAccount: vndBankAccount.trim(),
+        address: vndAddress.trim(),
+        notes: vndNotes.trim(),
+      };
+      if (modal.editing) {
+        res = await onUpdateVendor({
+          vendorId: modal.editing.id,
+          ...payload,
+        });
+      } else {
+        res = await onCreateVendor(payload);
       }
     } else if (modal.kind === 'vehicle') {
       const plateNumber = normalizePlateNumber(vehPlate);
@@ -210,7 +304,11 @@ export function MasterFormModal({
       aria-modal="true"
       aria-labelledby="master-modal-title"
     >
-      <div className="w-full max-w-md rounded-xl bg-white border border-slate-200 p-6 shadow-xl">
+      <div
+        className={`w-full ${
+          modal.kind === 'vendor' ? 'max-w-xl' : 'max-w-md'
+        } max-h-[90vh] overflow-y-auto rounded-xl bg-white border border-slate-200 p-6 shadow-xl`}
+      >
         <div className="flex items-center justify-between mb-4">
           <h3
             id="master-modal-title"
@@ -326,6 +424,23 @@ export function MasterFormModal({
                     className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono tabular-nums text-slate-900 focus:border-emerald-700 focus:outline-none"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="m-dept-coa"
+                  className="block text-xs font-semibold text-slate-700 mb-1"
+                >
+                  Kode Akun Kas Kecil / COA (Opsional)
+                </label>
+                <input
+                  id="m-dept-coa"
+                  type="text"
+                  value={deptCashCoaCode}
+                  onChange={(e) => setDeptCashCoaCode(e.target.value)}
+                  placeholder="Default: 1-10101"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono text-slate-900 focus:border-emerald-700 focus:outline-none"
+                />
               </div>
 
               {!modal.editing && (
@@ -467,10 +582,45 @@ export function MasterFormModal({
                   type="text"
                   value={catName}
                   onChange={(e) => setCatName(e.target.value)}
-                  placeholder="Contoh: Parkir & Retribusi Terminal"
+                  placeholder="Contoh: Bahan Baku / ATK / Transportasi"
                   required
                   className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
                 />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label
+                    htmlFor="m-cat-coa-code"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
+                    Kode Akun COA (Opsional)
+                  </label>
+                  <input
+                    id="m-cat-coa-code"
+                    type="text"
+                    value={catCoaCode}
+                    onChange={(e) => setCatCoaCode(e.target.value)}
+                    placeholder="Contoh: 5-10101 / 6-10200"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono text-slate-900 focus:border-emerald-700 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="m-cat-coa-name"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
+                    Nama Akun COA (Opsional)
+                  </label>
+                  <input
+                    id="m-cat-coa-name"
+                    type="text"
+                    value={catCoaName}
+                    onChange={(e) => setCatCoaName(e.target.value)}
+                    placeholder="Default: Beban [Kategori]"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                  />
+                </div>
               </div>
 
               <label className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
@@ -485,6 +635,209 @@ export function MasterFormModal({
                   pengajuan)
                 </span>
               </label>
+            </>
+          )}
+
+          {modal.kind === 'vendor' && (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label
+                    htmlFor="m-vnd-code"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
+                    Kode Vendor
+                  </label>
+                  <input
+                    id="m-vnd-code"
+                    type="text"
+                    value={vndCode}
+                    onChange={(e) => setVndCode(normalizeCode(e.target.value))}
+                    placeholder="VND-004"
+                    required
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono uppercase text-slate-900 focus:border-emerald-700 focus:outline-none"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label
+                    htmlFor="m-vnd-name"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
+                    Nama Vendor / Toko / Supplier
+                  </label>
+                  <input
+                    id="m-vnd-name"
+                    type="text"
+                    value={vndName}
+                    onChange={(e) => setVndName(e.target.value)}
+                    placeholder="Contoh: CV Sumber Kopi Nusantara"
+                    required
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label
+                    htmlFor="m-vnd-cat"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
+                    Kategori Biaya Default (Opsional)
+                  </label>
+                  <select
+                    id="m-vnd-cat"
+                    value={vndCategoryDefault}
+                    onChange={(e) => setVndCategoryDefault(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                  >
+                    <option value="">— Bebas / Tidak dikunci —</option>
+                    {categories
+                      .filter((c) => c.active || c.name === vndCategoryDefault)
+                      .map((c) => (
+                        <option key={c.id} value={c.name}>
+                          {c.name}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+                <div>
+                  <label
+                    htmlFor="m-vnd-contact"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
+                    Nama Kontak / PIC (Opsional)
+                  </label>
+                  <input
+                    id="m-vnd-contact"
+                    type="text"
+                    value={vndContact}
+                    onChange={(e) => setVndContact(e.target.value)}
+                    placeholder="Contoh: Pak Agus"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label
+                    htmlFor="m-vnd-phone"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
+                    No. Telepon / WhatsApp
+                  </label>
+                  <input
+                    id="m-vnd-phone"
+                    type="text"
+                    value={vndPhone}
+                    onChange={(e) => setVndPhone(e.target.value)}
+                    placeholder="0812-3456-7890"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="m-vnd-email"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
+                    Email (Opsional)
+                  </label>
+                  <input
+                    id="m-vnd-email"
+                    type="email"
+                    value={vndEmail}
+                    onChange={(e) => setVndEmail(e.target.value)}
+                    placeholder="billing@supplier.id"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label
+                    htmlFor="m-vnd-bank"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
+                    Bank (Opsional)
+                  </label>
+                  <input
+                    id="m-vnd-bank"
+                    type="text"
+                    value={vndBankName}
+                    onChange={(e) => setVndBankName(e.target.value)}
+                    placeholder="BCA / Mandiri"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="m-vnd-acct"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
+                    No. Rekening
+                  </label>
+                  <input
+                    id="m-vnd-acct"
+                    type="text"
+                    value={vndBankAccount}
+                    onChange={(e) => setVndBankAccount(e.target.value)}
+                    placeholder="1234567890"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono text-slate-900 focus:border-emerald-700 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="m-vnd-npwp"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
+                    NPWP (Opsional)
+                  </label>
+                  <input
+                    id="m-vnd-npwp"
+                    type="text"
+                    value={vndNpwp}
+                    onChange={(e) => setVndNpwp(e.target.value)}
+                    placeholder="01.234.567.8-901.000"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono text-slate-900 focus:border-emerald-700 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="m-vnd-address"
+                  className="block text-xs font-semibold text-slate-700 mb-1"
+                >
+                  Alamat (Opsional)
+                </label>
+                <input
+                  id="m-vnd-address"
+                  type="text"
+                  value={vndAddress}
+                  onChange={(e) => setVndAddress(e.target.value)}
+                  placeholder="Jl. Raya Industri No. 12, Jakarta"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="m-vnd-notes"
+                  className="block text-xs font-semibold text-slate-700 mb-1"
+                >
+                  Catatan (Opsional)
+                </label>
+                <input
+                  id="m-vnd-notes"
+                  type="text"
+                  value={vndNotes}
+                  onChange={(e) => setVndNotes(e.target.value)}
+                  placeholder="Info termin, jam kirim, atau produk utama"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                />
+              </div>
             </>
           )}
 

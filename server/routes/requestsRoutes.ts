@@ -9,6 +9,10 @@ import {
   createPettyCashRequest,
   decidePettyCashRequest,
 } from '../services/requestsService.ts';
+import {
+  assertFeatureAllowed,
+  assertQuotaAllowed,
+} from '../services/subscriptionService.ts';
 import { broadcastSnapshot } from '../sse.ts';
 import { VALID_TAX_SCHEMES } from './constants.ts';
 
@@ -23,7 +27,38 @@ export function registerRequestRoutes(app: Express): void {
         res.status(400).json({ error: 'Payload tidak valid.' });
         return;
       }
-      const category = String(body.category ?? '').trim();
+      const rawLineItems = Array.isArray(body.lineItems)
+        ? body.lineItems.map((item) => {
+            const obj = (item && typeof item === 'object'
+              ? item
+              : {}) as Record<string, unknown>;
+            return {
+              id: typeof obj.id === 'string' ? obj.id : undefined,
+              description: String(obj.description ?? ''),
+              category: String(obj.category ?? ''),
+              amount: Number(obj.amount),
+            };
+          })
+        : undefined;
+
+      const quotaGate = assertQuotaAllowed('monthly_requests', 1);
+      if (!quotaGate.ok) {
+        res.status(403).json({ error: quotaGate.error, code: quotaGate.code });
+        return;
+      }
+      if (rawLineItems && rawLineItems.length > 1) {
+        const splitGate = assertFeatureAllowed('multi_item_split');
+        if (!splitGate.ok) {
+          res.status(403).json({ error: splitGate.error, code: splitGate.code });
+          return;
+        }
+      }
+
+      const category =
+        String(body.category ?? '').trim() ||
+        (rawLineItems && rawLineItems.length > 0
+          ? rawLineItems[0].category.trim()
+          : '');
       if (!isValidActiveCategory(category)) {
         res.status(400).json({
           error: 'Kategori pengeluaran tidak ditemukan atau berstatus nonaktif.',
@@ -53,9 +88,14 @@ export function registerRequestRoutes(app: Express): void {
             : req.auth!.user.name,
         title: String(body.title ?? ''),
         category,
+        lineItems: rawLineItems && rawLineItems.length > 0 ? rawLineItems : undefined,
         vehicleId:
           typeof body.vehicleId === 'string' && body.vehicleId.trim()
             ? body.vehicleId.trim()
+            : undefined,
+        vendorId:
+          typeof body.vendorId === 'string' && body.vendorId.trim()
+            ? body.vendorId.trim()
             : undefined,
         amount: Number(body.amount),
         taxType: rawTaxType as TaxSchemeId,
