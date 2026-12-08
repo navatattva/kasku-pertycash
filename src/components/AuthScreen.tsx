@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   AlertTriangle,
+  ArrowLeft,
   ArrowRight,
   Check,
   Eye,
@@ -37,6 +38,8 @@ interface AuthScreenProps {
     companyName?: string;
     industryPreset?: IndustryPresetId;
   }) => Promise<{ ok: boolean; error?: string }>;
+  initialMode?: 'setup' | 'login' | null;
+  onBackToLanding?: () => void;
 }
 
 const VALUE_POINTS = [
@@ -53,6 +56,8 @@ export function AuthScreen({
   onRetryStatus,
   onLogin,
   onBootstrap,
+  initialMode = null,
+  onBackToLanding,
 }: AuthScreenProps) {
   const [name, setName] = useState('Hendra Kusuma');
   const [companyName, setCompanyName] = useState(DEFAULT_BUSINESS_NAME);
@@ -68,6 +73,7 @@ export function AuthScreen({
   const [pricingOpen, setPricingOpen] = useState(false);
   const [modeOverride, setModeOverride] = useState<'setup' | 'login' | null>(
     () => {
+      if (initialMode) return initialMode;
       if (typeof window !== 'undefined' && window.location.hash === '#login') {
         return 'login';
       }
@@ -147,14 +153,27 @@ export function AuthScreen({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setPricingOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-[6px] border border-white/35 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap"
-          >
-            <span>Lihat Paket &amp; Harga UMKM</span>
-            <ArrowRight className="h-3.5 w-3.5 text-[#fcc015]" />
-          </button>
+          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+            {onBackToLanding && (
+              <button
+                type="button"
+                onClick={onBackToLanding}
+                className="inline-flex items-center gap-1.5 rounded-[6px] px-2.5 py-2 text-xs font-medium text-white/90 transition-colors hover:bg-white/10 hover:text-white whitespace-nowrap"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>Beranda</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setPricingOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-[6px] border border-white/35 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap"
+            >
+              <span className="hidden sm:inline">Lihat Paket &amp; Harga UMKM</span>
+              <span className="sm:hidden">Harga</span>
+              <ArrowRight className="h-3.5 w-3.5 text-[#fcc015]" />
+            </button>
+          </div>
         </div>
       </header>
 

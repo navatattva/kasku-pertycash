@@ -11,6 +11,7 @@ import { useAuthSession } from './hooks/useAuthSession.ts';
 import { usePettyCashStore } from './hooks/usePettyCashStore.ts';
 import {
   canAccessTab,
+  DEFAULT_BUSINESS_NAME,
   getFirstPermittedTab,
   getRecurringDueStatus,
   hasPermission,
@@ -22,6 +23,7 @@ import {
   resolveSubscription,
 } from './utils/subscriptionPlans.ts';
 import { AuthScreen } from './components/AuthScreen.tsx';
+import { LandingPage } from './components/LandingPage.tsx';
 import { BillingView } from './components/BillingView.tsx';
 import { Sidebar, type NavTab } from './components/Sidebar.tsx';
 import { DashboardView } from './components/DashboardView.tsx';
@@ -99,6 +101,25 @@ const DEFAULT_ACTIVITY_INTEGRITY: ActivityLogIntegrityReport = {
 export default function App() {
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [publicView, setPublicView] = useState<'landing' | 'auth'>(() => {
+    if (typeof window === 'undefined') return 'landing';
+    const hash = window.location.hash;
+    const hasVerify = Boolean(
+      parseKasbonVerificationParams(window.location.search).verifyKasbonId
+    );
+    if (hash === '#login' || hash === '#setup' || hasVerify) {
+      return 'auth';
+    }
+    return 'landing';
+  });
+  const [preferredAuthMode, setPreferredAuthMode] = useState<
+    'login' | 'setup' | null
+  >(() => {
+    if (typeof window === 'undefined') return null;
+    if (window.location.hash === '#login') return 'login';
+    if (window.location.hash === '#setup') return 'setup';
+    return null;
+  });
 
   const [newReqModalOpen, setNewReqModalOpen] = useState(false);
   const [topUpDept, setTopUpDept] = useState<Department | null>(null);
@@ -276,7 +297,39 @@ export default function App() {
     [state, userPermissions]
   );
 
+  const handleEnterAuth = (mode: 'login' | 'setup') => {
+    setPreferredAuthMode(mode);
+    setPublicView('auth');
+    if (typeof window !== 'undefined') {
+      const base = `${window.location.pathname}${window.location.search}`;
+      window.history.replaceState(null, '', `${base}#${mode}`);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const handleBackToLanding = () => {
+    setPublicView('landing');
+    if (typeof window !== 'undefined') {
+      const base = `${window.location.pathname}${window.location.search}`;
+      window.history.replaceState(null, '', base);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   if (!isAuthenticated || !currentUser || !currentRole) {
+    const forceAuth =
+      publicView === 'auth' ||
+      Boolean(expiredNotice) ||
+      Boolean(pendingVerifyKasbonId);
+    if (!forceAuth) {
+      return (
+        <LandingPage
+          brandTitle={authStatus?.companyName || DEFAULT_BUSINESS_NAME}
+          needsInitialSetup={Boolean(authStatus?.needsInitialSetup)}
+          onEnterApp={handleEnterAuth}
+        />
+      );
+    }
     return (
       <AuthScreen
         authStatus={authStatus}
@@ -286,6 +339,8 @@ export default function App() {
         onRetryStatus={reloadAuthStatus}
         onLogin={login}
         onBootstrap={bootstrapAdmin}
+        initialMode={preferredAuthMode}
+        onBackToLanding={handleBackToLanding}
       />
     );
   }
