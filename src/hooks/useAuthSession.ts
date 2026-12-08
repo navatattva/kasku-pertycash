@@ -11,6 +11,7 @@ import type { NavTab } from '../components/Sidebar.tsx';
 import type {
   AuthStatusInfo,
   AuthTokenBundle,
+  ImpersonationSessionInfo,
   PermissionKey,
   RbacRole,
 } from '../types/pettycash.ts';
@@ -253,7 +254,7 @@ export function useAuthSession({
 
   const syncLiveRolesFromSnapshot = useCallback((roles: RbacRole[]) => {
     setSessionBundle((prev) => {
-      if (!prev) return prev;
+      if (!prev || prev.impersonation) return prev;
       const matched = roles.find((r) => r.id === prev.role.id);
       if (!matched) return prev;
       const unchanged =
@@ -273,6 +274,23 @@ export function useAuthSession({
     });
   }, []);
 
+  const applyImpersonationState = useCallback(
+    (
+      impersonation: ImpersonationSessionInfo | null,
+      permissions: PermissionKey[]
+    ) => {
+      setSessionBundle((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          impersonation,
+          permissions: [...permissions],
+        };
+      });
+    },
+    []
+  );
+
   return {
     checkingStatus,
     authStatus,
@@ -291,5 +309,6 @@ export function useAuthSession({
     logout,
     syncLastVisitedTab,
     syncLiveRolesFromSnapshot,
+    applyImpersonationState,
   };
 }

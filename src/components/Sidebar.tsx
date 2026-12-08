@@ -16,6 +16,7 @@ import {
   MessageSquare,
   Receipt,
   RefreshCw,
+  ShieldAlert,
   ShieldCheck,
   TrendingUp,
   Wifi,
@@ -46,7 +47,8 @@ export type NavTab =
   | 'forecast'
   | 'tax'
   | 'whatsapp'
-  | 'rbac';
+  | 'rbac'
+  | 'superadmin';
 
 interface SidebarProps {
   activeTab: NavTab;
@@ -199,13 +201,29 @@ export function Sidebar({
         { id: 'wiki', label: 'Panduan & Wiki Fitur', icon: BookOpen },
       ],
     },
+    ...(currentUser.isPlatformSuperAdmin
+      ? [
+          {
+            groupLabel: 'Platform Control',
+            items: [
+              {
+                id: 'superadmin' as const,
+                label: 'Super Admin Tenant',
+                icon: ShieldAlert,
+              },
+            ],
+          },
+        ]
+      : []),
   ];
 
   const navGroups = rawGroups
     .map((group) => ({
       ...group,
       items: group.items.filter((item) =>
-        canAccessTab(userPermissions, item.id)
+        item.id === 'superadmin'
+          ? Boolean(currentUser.isPlatformSuperAdmin)
+          : canAccessTab(userPermissions, item.id)
       ),
     }))
     .filter((group) => group.items.length > 0);

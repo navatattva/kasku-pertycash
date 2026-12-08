@@ -95,10 +95,19 @@ export function registerAuthRoutes(app: Express): void {
       permissions: req.auth!.permissions,
       session: toPublicAuthSession(req.auth!.session),
       securityPolicy: memoryDb.securityPolicy,
+      impersonation: req.auth!.impersonation,
     });
   });
 
   app.patch('/api/auth/last-tab', authenticateRequest, (req, res) => {
+    if (req.auth!.impersonation) {
+      res.json({
+        ok: true,
+        readOnlySkipped: true,
+        user: toPublicAuthUser(req.auth!.user),
+      });
+      return;
+    }
     const body = req.body as Record<string, unknown>;
     const result = updateUserLastTab({
       user: req.auth!.user,

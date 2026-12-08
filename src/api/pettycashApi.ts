@@ -18,6 +18,7 @@ import type {
   ExpenseCategory,
   ForecastModuleConfig,
   FraudGuardConfig,
+  ImpersonationSessionInfo,
   IndustryPresetId,
   MasterCategory,
   MasterEmployee,
@@ -27,13 +28,17 @@ import type {
   PermissionKey,
   PettyCashLineItem,
   PettyCashRequest,
+  PlatformOverviewResponse,
+  PlatformTenantSummary,
   RbacRole,
   RecurringExpenseTemplate,
   RecurringFrequency,
   SubscriptionInvoice,
   SubscriptionPlanId,
+  SubscriptionStatus,
   TaxModuleConfig,
   TaxSchemeId,
+  TenantStatus,
   WhatsAppDispatchLog,
   WhatsAppModuleConfig,
   WorkspaceSubscription,
@@ -1054,6 +1059,96 @@ export const pettycashApi = {
         activityLogs: ActivityLogEntry[];
         integrity: ActivityLogIntegrityReport;
       }>('/api/activity-logs', undefined, 'Gagal memuat log aktivitas audit.');
+    },
+  },
+
+  superadmin: {
+    getOverview() {
+      return requestJson<PlatformOverviewResponse>(
+        '/api/superadmin/overview',
+        undefined,
+        'Gagal memuat dashboard Super Admin multi-tenant.'
+      );
+    },
+    createTenant(payload: {
+      name: string;
+      slug?: string;
+      industryPreset?: IndustryPresetId;
+      ownerName: string;
+      ownerEmail: string;
+      city?: string;
+      notes?: string;
+      planId?: SubscriptionPlanId;
+      billingCycle?: BillingCycle;
+      subscriptionStatus?: SubscriptionStatus;
+      trialDays?: number;
+      seedSampleData?: boolean;
+    }) {
+      return jsonPost<{
+        ok: boolean;
+        tenant: PlatformTenantSummary;
+        overview: PlatformOverviewResponse;
+      }>(
+        '/api/superadmin/tenants',
+        payload,
+        'Gagal membuat tenant baru.'
+      );
+    },
+    updateTenant(
+      tenantId: string,
+      payload: {
+        name?: string;
+        ownerName?: string;
+        ownerEmail?: string;
+        city?: string;
+        notes?: string;
+        status?: TenantStatus;
+        suspendedReason?: string;
+        planId?: SubscriptionPlanId;
+        billingCycle?: BillingCycle;
+        subscriptionStatus?: SubscriptionStatus;
+        extendTrialDays?: number;
+        reason?: string;
+      }
+    ) {
+      return jsonPatch<{
+        ok: boolean;
+        tenant: PlatformTenantSummary;
+        overview: PlatformOverviewResponse;
+      }>(
+        `/api/superadmin/tenants/${encodeURIComponent(tenantId)}`,
+        payload,
+        'Gagal memperbarui kontrol tenant.'
+      );
+    },
+    startImpersonation(
+      tenantId: string,
+      payload: { reason: string; ttlMinutes?: number }
+    ) {
+      return jsonPost<{
+        ok: boolean;
+        impersonation: ImpersonationSessionInfo;
+        permissions: PermissionKey[];
+        snapshot: AppStateSnapshot;
+        user: AuthUserPublic;
+      }>(
+        `/api/superadmin/tenants/${encodeURIComponent(tenantId)}/impersonate`,
+        payload,
+        'Gagal memulai mode impersonate read-only.'
+      );
+    },
+    stopImpersonation(reason?: string) {
+      return jsonPost<{
+        ok: boolean;
+        impersonation: null;
+        permissions: PermissionKey[];
+        snapshot: AppStateSnapshot;
+        overview: PlatformOverviewResponse;
+      }>(
+        '/api/superadmin/impersonation/stop',
+        { reason },
+        'Gagal keluar dari mode impersonate.'
+      );
     },
   },
 };

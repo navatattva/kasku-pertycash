@@ -576,6 +576,7 @@ export interface AuthUserPublic {
   roleId: RbacRoleId;
   roleName: string;
   active: boolean;
+  isPlatformSuperAdmin?: boolean;
   lastVisitedTab: string;
   lastLoginAt?: string;
   createdAt: string;
@@ -638,6 +639,101 @@ export interface AuthTokenBundle {
   user: AuthUserPublic;
   role: RbacRole;
   permissions: PermissionKey[];
+  impersonation?: ImpersonationSessionInfo | null;
+}
+
+export type TenantStatus = 'active' | 'suspended' | 'archived';
+
+export interface ImpersonationSessionInfo {
+  active: true;
+  readOnly: true;
+  tenantId: string;
+  tenantCode: string;
+  tenantName: string;
+  tenantSlug: string;
+  tenantStatus: TenantStatus;
+  startedAt: string;
+  expiresAt: string;
+  reason?: string;
+  actorUserId: string;
+  actorName: string;
+  actorEmail: string;
+}
+
+export interface PlatformTenantSummary {
+  id: string;
+  code: string;
+  slug: string;
+  name: string;
+  industryPreset: IndustryPresetId;
+  status: TenantStatus;
+  suspendedReason?: string;
+  isPrimary: boolean;
+  ownerName: string;
+  ownerEmail: string;
+  city?: string;
+  notes?: string;
+  planId: SubscriptionPlanId;
+  effectivePlanId: SubscriptionPlanId;
+  subscriptionStatus: SubscriptionStatus;
+  billingCycle: BillingCycle;
+  trialEndsAt: string;
+  activeUsers: number;
+  activeDepartments: number;
+  totalRequests: number;
+  monthlyRequests: number;
+  pendingRequests: number;
+  totalCashBalance: number;
+  totalMonthlyBudget: number;
+  activeKasbonCount: number;
+  lastActivityAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type PlatformAuditActionType =
+  | 'tenant_created'
+  | 'tenant_updated'
+  | 'tenant_suspended'
+  | 'tenant_reactivated'
+  | 'tenant_archived'
+  | 'tenant_plan_overridden'
+  | 'tenant_trial_extended'
+  | 'impersonation_started'
+  | 'impersonation_stopped'
+  | 'impersonation_write_blocked';
+
+export interface PlatformAuditLogEntry {
+  id: string;
+  timestamp: string;
+  actionType: PlatformAuditActionType;
+  tenantId: string;
+  tenantCode: string;
+  tenantName: string;
+  actorUserId: string;
+  actorName: string;
+  actorEmail: string;
+  summary: string;
+  reason?: string;
+  metadata?: Record<string, string | number | boolean>;
+}
+
+export interface PlatformOverviewResponse {
+  kpis: {
+    totalTenants: number;
+    activeTenants: number;
+    suspendedTenants: number;
+    trialingTenants: number;
+    paidTenants: number;
+    totalUsersAcrossTenants: number;
+    totalMonthlyRequests: number;
+    totalManagedBalance: number;
+    estimatedMrr: number;
+  };
+  tenants: PlatformTenantSummary[];
+  auditLogs: PlatformAuditLogEntry[];
+  impersonation: ImpersonationSessionInfo | null;
+  serverTime: string;
 }
 
 export type SubscriptionPlanId = 'lite' | 'starter' | 'bisnis' | 'pro';
@@ -751,6 +847,15 @@ export interface AppStateSnapshot {
   authUsers?: AuthUserPublic[];
   authSessions?: AuthSessionPublic[];
   securityPolicy?: AuthSecurityPolicy;
+  impersonation?: ImpersonationSessionInfo | null;
+  activeTenant?: {
+    id: string;
+    code: string;
+    name: string;
+    slug: string;
+    status: TenantStatus;
+    isPrimary: boolean;
+  };
   serverTime: string;
 }
 

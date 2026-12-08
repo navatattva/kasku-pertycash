@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Menu, Plus, CheckCircle2, X } from 'lucide-react';
+import { Eye, Menu, Plus, CheckCircle2, X } from 'lucide-react';
+import { pettycashApi } from './api/pettycashApi.ts';
 import type {
   ActivityLogIntegrityReport,
+  AppStateSnapshot,
   Department,
   FraudGuardConfig,
+  ImpersonationSessionInfo,
+  PermissionKey,
   PettyCashRequest,
   TaxModuleConfig,
 } from './types/pettycash.ts';
@@ -37,6 +41,7 @@ import { ActivityLogView } from './components/ActivityLogView.tsx';
 import { MasterDataView } from './components/MasterDataView.tsx';
 import { ModulesView } from './components/ModulesView.tsx';
 import { RbacManagementView } from './components/RbacManagementView.tsx';
+import { SuperAdminView } from './components/SuperAdminView.tsx';
 import { WikiView } from './components/WikiView.tsx';
 import { ForecastView } from './components/ForecastView.tsx';
 import { TaxModuleView } from './components/TaxModuleView.tsx';
@@ -62,6 +67,7 @@ const TAB_TITLES: Record<NavTab, string> = {
   modules: 'Pusat Modul',
   billing: 'Langganan & Paket UMKM',
   rbac: 'Role, Permission & Aksi',
+  superadmin: 'Super Admin — Kontrol Multi-Tenant',
   wiki: 'Panduan & Wiki Fitur',
   'fraud-guard': 'Guard Anti-Fraud',
   forecast: 'Forecast & Ketahanan Kas',
@@ -176,6 +182,7 @@ export default function App() {
     logout,
     syncLastVisitedTab,
     syncLiveRolesFromSnapshot,
+    applyImpersonationState,
   } = useAuthSession({
     onLoginSuccessRestoreTab: handleLoginSuccessRestoreTab,
   });
@@ -183,6 +190,9 @@ export default function App() {
   const currentUser = sessionBundle?.user ?? null;
   const currentRole = sessionBundle?.role ?? null;
   const userPermissions = sessionBundle?.permissions ?? [];
+  const activeImpersonation = sessionBundle?.impersonation ?? null;
+  const isPlatformSuperAdmin = Boolean(currentUser?.isPlatformSuperAdmin);
+  const [stoppingImpersonation, setStoppingImpersonation] = useState(false);
 
   const handleRedirectToModules = useCallback(() => {
     setActiveTab(getFirstPermittedTab(userPermissions, 'modules'));
@@ -201,8 +211,10 @@ export default function App() {
     loadError,
     sseConnected,
     toast,
+    showToast,
     clearToast,
     fetchInitialState,
+    replaceStateSnapshot,
     currentMonthKey,
     departmentMetrics,
     pendingCounts,
@@ -213,10 +225,56 @@ export default function App() {
     accessToken: sessionBundle?.accessToken ?? null,
     userPermissions,
     activeTab,
+    isImpersonating: Boolean(activeImpersonation),
     onRedirectToModules: handleRedirectToModules,
     onSyncRoles: syncLiveRolesFromSnapshot,
     onSessionRevoked: handleSessionRevoked,
   });
+
+  const handleImpersonationStarted = useCallback(
+    (payload: {
+      impersonation: ImpersonationSessionInfo;
+      permissions: PermissionKey[];
+      snapshot: AppStateSnapshot;
+    }) => {
+      applyImpersonationState(payload.impersonation, payload.permissions);
+      replaceStateSnapshot(payload.snapshot);
+      setNewReqModalOpen(false);
+      setTopUpDept(null);
+      setPreviewReceiptReq(null);
+      setDecisionTarget(null);
+      setActiveTab('dashboard');
+      showToast(
+        `Masuk mode Impersonate Read-Only pada tenant ${payload.impersonation.tenantCode} (${payload.impersonation.tenantName}).`
+      );
+    },
+    [applyImpersonationState, replaceStateSnapshot, showToast]
+  );
+
+  const handleStopImpersonation = useCallback(async () => {
+    if (stoppingImpersonation) return;
+    setStoppingImpersonation(true);
+    try {
+      const res = await pettycashApi.superadmin.stopImpersonation();
+      applyImpersonationState(null, res.permissions);
+      replaceStateSnapshot(res.snapshot);
+      setActiveTab('superadmin');
+      showToast('Berhasil keluar dari mode Impersonate Read-Only.');
+    } catch (err) {
+      showToast(
+        err instanceof Error
+          ? err.message
+          : 'Gagal keluar dari mode impersonate.'
+      );
+    } finally {
+      setStoppingImpersonation(false);
+    }
+  }, [
+    stoppingImpersonation,
+    applyImpersonationState,
+    replaceStateSnapshot,
+    showToast,
+  ]);
 
   // Reset transient modals on logout / session expiry
   useEffect(() => {
@@ -240,6 +298,10 @@ export default function App() {
       setActiveTab('down-payments');
       return;
     }
+    if (activeTab === 'superadmin' && !isPlatformSuperAdmin) {
+      setActiveTab(getFirstPermittedTab(userPermissions, 'dashboard'));
+      return;
+    }
     const validTab = getFirstPermittedTab(userPermissions, activeTab, {
       fraudGuard: state.fraudGuard.enabled,
       forecastModule: state.forecastModule.enabled,
@@ -251,6 +313,7 @@ export default function App() {
     }
   }, [
     isAuthenticated,
+    isPlatformSuperAdmin,
     state,
     userPermissions,
     activeTab,
@@ -431,6 +494,46 @@ export default function App() {
             </button>
           )}
         </header>
+
+        {activeImpersonation && (
+          <div
+            role="alert"
+            className="no-print sticky top-16 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-[#fcc015] bg-slate-950 px-4 py-2.5 text-xs text-white sm:px-6 lg:px-8"
+          >
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <span className="inline-flex items-center gap-1 rounded-[4px] bg-[#fcc015] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-slate-950 shrink-0">
+                <Eye className="h-3 w-3" />
+                Impersonate Read-Only
+              </span>
+              <span className="truncate">
+                Melihat tenant{' '}
+                <strong className="font-semibold text-[#fcc015]">
+                  {activeImpersonation.tenantCode} ·{' '}
+                  {activeImpersonation.tenantName}
+                </strong>
+                {activeImpersonation.reason && (
+                  <span className="hidden md:inline text-white/70">
+                    {' '}
+                    — {activeImpersonation.reason}
+                  </span>
+                )}
+              </span>
+              <span className="hidden sm:inline text-[11px] text-white/60">
+                (Semua aksi ubah/simpan diblokir server)
+              </span>
+            </div>
+            <button
+              type="button"
+              disabled={stoppingImpersonation}
+              onClick={() => void handleStopImpersonation()}
+              className="shrink-0 rounded-[6px] bg-white px-3 py-1 text-xs font-semibold text-slate-950 hover:bg-[#fcc015] transition-colors disabled:opacity-50"
+            >
+              {stoppingImpersonation
+                ? 'Menutup sesi...'
+                : 'Keluar ke Super Admin'}
+            </button>
+          </div>
+        )}
 
         {state?.subscription &&
           activeTab !== 'billing' &&
@@ -826,6 +929,14 @@ export default function App() {
                     onCancelInvoice={actions.cancelInvoice}
                   />
                 )}
+
+              {activeTab === 'superadmin' && isPlatformSuperAdmin && (
+                <SuperAdminView
+                  activeImpersonation={activeImpersonation}
+                  onImpersonationStarted={handleImpersonationStarted}
+                  onStopImpersonation={handleStopImpersonation}
+                />
+              )}
 
               {activeTab === 'rbac' && canAccessTab(userPermissions, 'rbac') && (
                 <RbacManagementView

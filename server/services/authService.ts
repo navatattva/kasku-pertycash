@@ -35,11 +35,17 @@ import {
 import {
   type AuthSessionRecord,
   type AuthUserRecord,
+  isPlatformSuperAdminUser,
   memoryDb,
   toPublicAuthUser,
   writeDbAtomically,
 } from '../db.ts';
 import { appendAuditTrailLog } from './activityLogService.ts';
+import {
+  ensureTenantRegistry,
+  getActiveImpersonationInfo,
+  IMPERSONATION_READ_ONLY_PERMISSIONS,
+} from './superadminService.ts';
 import { broadcastSnapshot, closeSseForSession, closeSseForUser } from '../sse.ts';
 
 function issueSessionTokenBundle(
@@ -170,6 +176,7 @@ export function bootstrapFirstAdmin(params: {
     passwordSalt: salt,
     passwordHash: hash,
     active: true,
+    isPlatformSuperAdmin: true,
     lastVisitedTab: 'dashboard',
     failedLoginCount: 0,
     lastLoginAt: nowIso,
@@ -178,6 +185,7 @@ export function bootstrapFirstAdmin(params: {
   };
 
   memoryDb.authUsers = [newUser];
+  ensureTenantRegistry();
   if (isValidIndustryPresetId(params.industryPreset)) {
     applyIndustryPreset({
       industryPreset: params.industryPreset,
@@ -555,6 +563,10 @@ export function refreshSessionTokens(rawRefreshToken: string): {
   writeDbAtomically(memoryDb);
   broadcastSnapshot();
 
+  const activeImpersonation = isPlatformSuperAdminUser(user)
+    ? getActiveImpersonationInfo(session, user, nowMs)
+    : null;
+
   return {
     ok: true,
     bundle: {
@@ -565,7 +577,10 @@ export function refreshSessionTokens(rawRefreshToken: string): {
       sessionId: session.id,
       user: toPublicAuthUser(user),
       role,
-      permissions: role.permissions,
+      permissions: activeImpersonation
+        ? [...IMPERSONATION_READ_ONLY_PERMISSIONS]
+        : role.permissions,
+      impersonation: activeImpersonation,
     },
   };
 }

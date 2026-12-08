@@ -57,6 +57,7 @@ interface UsePettyCashStoreOptions {
   accessToken: string | null;
   userPermissions: readonly PermissionKey[];
   activeTab: NavTab;
+  isImpersonating?: boolean;
   onRedirectToModules: () => void;
   onSyncRoles?: (roles: RbacRole[]) => void;
   onSessionRevoked?: (reason: string) => void;
@@ -67,6 +68,7 @@ export function usePettyCashStore({
   accessToken,
   userPermissions,
   activeTab,
+  isImpersonating = false,
   onRedirectToModules,
   onSyncRoles,
   onSessionRevoked,
@@ -77,6 +79,8 @@ export function usePettyCashStore({
   const [sseConnected, setSseConnected] = useState(false);
   const [toast, setToast] = useState<{ message: string } | null>(null);
   const authActiveRef = useRef(isAuthenticated && Boolean(accessToken));
+  const impersonatingRef = useRef(isImpersonating);
+  impersonatingRef.current = isImpersonating;
   const prevAuthRef = useRef(false);
   authActiveRef.current = isAuthenticated && Boolean(accessToken);
 
@@ -168,6 +172,7 @@ export function usePettyCashStore({
             if (!rawData) continue;
             try {
               if (eventName === 'snapshot') {
+                if (impersonatingRef.current) continue;
                 const nextState = JSON.parse(rawData) as AppStateSnapshot;
                 setState(nextState);
                 setLoading(false);
@@ -637,14 +642,26 @@ export function usePettyCashStore({
     [activeTab, executeMutation, onRedirectToModules]
   );
 
+  const replaceStateSnapshot = useCallback((nextSnapshot: AppStateSnapshot) => {
+    setState(nextSnapshot);
+    setLoading(false);
+    setLoadError('');
+  }, []);
+
+  const showToast = useCallback((message: string) => {
+    setToast({ message });
+  }, []);
+
   return {
     state,
     loading,
     loadError,
     sseConnected,
     toast,
+    showToast,
     clearToast: useCallback(() => setToast(null), []),
     fetchInitialState,
+    replaceStateSnapshot,
     currentMonthKey,
     departmentMetrics,
     pendingCounts,

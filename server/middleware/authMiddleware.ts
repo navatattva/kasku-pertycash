@@ -1,14 +1,24 @@
 import type { NextFunction, Request, Response } from 'express';
-import type { PermissionKey, RbacRole } from '../../src/types/pettycash.ts';
+import type {
+  ImpersonationSessionInfo,
+  PermissionKey,
+  RbacRole,
+} from '../../src/types/pettycash.ts';
 import { hasPermission } from '../../src/utils/pettycashLogic.ts';
 import { verifyAccessToken } from '../authCrypto.ts';
 import {
   type AuthSessionRecord,
   type AuthUserRecord,
+  isPlatformSuperAdminUser,
   memoryDb,
   writeDbAtomically,
 } from '../db.ts';
 import { appendAuditTrailLog } from '../services/activityLogService.ts';
+import {
+  getActiveImpersonationInfo,
+  IMPERSONATION_READ_ONLY_PERMISSIONS,
+  recordBlockedImpersonationWrite,
+} from '../services/superadminService.ts';
 import { closeSseForSession } from '../sse.ts';
 
 export interface AuthenticatedContext {
@@ -16,7 +26,16 @@ export interface AuthenticatedContext {
   role: RbacRole;
   permissions: PermissionKey[];
   session: AuthSessionRecord;
+  isPlatformSuperAdmin: boolean;
+  impersonation: ImpersonationSessionInfo | null;
 }
+
+const SAFE_READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+const IMPERSONATION_MUTATION_ALLOWLIST = new Set([
+  'POST:/api/superadmin/impersonation/stop',
+  'POST:/api/auth/logout',
+  'PATCH:/api/auth/last-tab',
+]);
 
 declare global {
   namespace Express {
@@ -169,12 +188,64 @@ export function authenticateRequest(
     return;
   }
 
+  const isPlatformSuperAdmin = isPlatformSuperAdminUser(user);
+  const impersonation = isPlatformSuperAdmin
+    ? getActiveImpersonationInfo(session, user, nowMs)
+    : null;
+
   req.auth = {
     user,
     role,
-    permissions: role.permissions,
+    permissions: impersonation
+      ? [...IMPERSONATION_READ_ONLY_PERMISSIONS]
+      : role.permissions,
     session,
+    isPlatformSuperAdmin,
+    impersonation,
   };
+
+  // Server-enforced read-only guard during Super Admin impersonation
+  if (impersonation && !SAFE_READ_METHODS.has(req.method.toUpperCase())) {
+    const normalizedPath = req.path.replace(/\/+$/, '') || '/';
+    const routeKey = `${req.method.toUpperCase()}:${normalizedPath}`;
+    if (!IMPERSONATION_MUTATION_ALLOWLIST.has(routeKey)) {
+      recordBlockedImpersonationWrite({
+        impersonation,
+        actor: user,
+        method: req.method.toUpperCase(),
+        path: normalizedPath,
+      });
+      res.status(403).json({
+        error: `Mode Impersonate Read-Only aktif pada tenant "${impersonation.tenantName}". Semua aksi ubah/simpan/hapus diblokir. Keluar dari mode impersonate terlebih dahulu untuk melakukan perubahan.`,
+        code: 'READ_ONLY_IMPERSONATION',
+      });
+      return;
+    }
+  }
+
+  next();
+}
+
+export function requirePlatformSuperAdmin(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): void {
+  if (!req.auth) {
+    res.status(401).json({
+      error: 'Autentikasi diperlukan.',
+      code: 'UNAUTHORIZED',
+    });
+    return;
+  }
+  if (!req.auth.isPlatformSuperAdmin) {
+    res.status(403).json({
+      error:
+        'Akses ditolak: Endpoint ini khusus untuk Platform Super Admin (pengelola multi-tenant).',
+      code: 'SUPERADMIN_REQUIRED',
+    });
+    return;
+  }
   next();
 }
 

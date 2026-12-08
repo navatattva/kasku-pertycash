@@ -20,10 +20,12 @@ import type {
   MasterVendor,
   PermissionKey,
   PettyCashRequest,
+  PlatformAuditLogEntry,
   RbacRole,
   RecurringExpenseTemplate,
   SubscriptionUsageSummary,
   TaxModuleConfig,
+  TenantStatus,
   TopUpRecord,
   WhatsAppDispatchLog,
   WhatsAppModuleConfig,
@@ -54,6 +56,7 @@ export interface AuthUserRecord {
   passwordSalt: string;
   passwordHash: string;
   active: boolean;
+  isPlatformSuperAdmin?: boolean;
   lastVisitedTab: string;
   failedLoginCount: number;
   lockedUntil?: string;
@@ -72,6 +75,53 @@ export interface AuthSessionRecord {
   refreshCount: number;
   revoked: boolean;
   revokedReason?: string;
+  impersonatingTenantId?: string;
+  impersonatedAt?: string;
+  impersonationExpiresAt?: string;
+  impersonationReason?: string;
+}
+
+export interface TenantWorkspaceData {
+  businessProfile: BusinessProfileConfig;
+  subscription: WorkspaceSubscription;
+  departments: Department[];
+  employees: MasterEmployee[];
+  categories: MasterCategory[];
+  vehicles: MasterVehicle[];
+  vendors: MasterVendor[];
+  requests: PettyCashRequest[];
+  recurringExpenses: RecurringExpenseTemplate[];
+  topUps: TopUpRecord[];
+  opnames: CashOpnameRecord[];
+  downPayments: DownPaymentRecord[];
+  dailyClosings: DailyClosingRecord[];
+  closedPeriods: ClosedPeriodRecord[];
+  taxModule: TaxModuleConfig;
+  forecastModule: ForecastModuleConfig;
+  fraudGuard: FraudGuardConfig;
+  whatsappModule: WhatsAppModuleConfig;
+  whatsappLogs: WhatsAppDispatchLog[];
+  activityLogs: ActivityLogEntry[];
+  rbacRoles: RbacRole[];
+  authUsers: AuthUserRecord[];
+  securityPolicy: AuthSecurityPolicy;
+}
+
+export interface PlatformTenantRecord {
+  id: string;
+  code: string;
+  slug: string;
+  name: string;
+  status: TenantStatus;
+  suspendedReason?: string;
+  isPrimary: boolean;
+  ownerName: string;
+  ownerEmail: string;
+  city?: string;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+  workspaceData?: TenantWorkspaceData;
 }
 
 export interface PersistedDatabase {
@@ -100,6 +150,8 @@ export interface PersistedDatabase {
   authUsers: AuthUserRecord[];
   authSessions: AuthSessionRecord[];
   securityPolicy: AuthSecurityPolicy;
+  tenants?: PlatformTenantRecord[];
+  platformAuditLogs?: PlatformAuditLogEntry[];
   sequenceCounter: number;
   opnameCounter: number;
   dpCounter: number;
@@ -177,6 +229,10 @@ function readLocalFileDatabase(): PersistedDatabase {
     parsed.recurringExpenses = Array.isArray(parsed.recurringExpenses)
       ? parsed.recurringExpenses
       : [];
+    parsed.tenants = Array.isArray(parsed.tenants) ? parsed.tenants : [];
+    parsed.platformAuditLogs = Array.isArray(parsed.platformAuditLogs)
+      ? parsed.platformAuditLogs
+      : [];
     return parsed;
   } catch {
     const seed = createSeedDatabase();
@@ -205,6 +261,10 @@ export async function initDatabase(): Promise<'postgres' | 'file'> {
       ? loaded.recurringExpenses
       : [];
     loaded.vendors = Array.isArray(loaded.vendors) ? loaded.vendors : [];
+    loaded.tenants = Array.isArray(loaded.tenants) ? loaded.tenants : [];
+    loaded.platformAuditLogs = Array.isArray(loaded.platformAuditLogs)
+      ? loaded.platformAuditLogs
+      : [];
     Object.assign(memoryDb, loaded);
     return 'postgres';
   }
@@ -215,6 +275,10 @@ export async function initDatabase(): Promise<'postgres' | 'file'> {
     ? localDb.recurringExpenses
     : [];
   localDb.vendors = Array.isArray(localDb.vendors) ? localDb.vendors : [];
+  localDb.tenants = Array.isArray(localDb.tenants) ? localDb.tenants : [];
+  localDb.platformAuditLogs = Array.isArray(localDb.platformAuditLogs)
+    ? localDb.platformAuditLogs
+    : [];
   Object.assign(memoryDb, localDb);
   return 'file';
 }
@@ -254,8 +318,40 @@ export function isValidActiveCategory(categoryName: string): boolean {
   );
 }
 
-export function toPublicAuthUser(user: AuthUserRecord): AuthUserPublic {
-  const role = memoryDb.rbacRoles.find((r) => r.id === user.roleId);
+export function isPlatformSuperAdminUser(user: AuthUserRecord): boolean {
+  if (!user.active) return false;
+  if (user.isPlatformSuperAdmin === true) return true;
+  const envRaw = process.env.PLATFORM_SUPERADMIN_EMAILS?.trim();
+  if (envRaw) {
+    const allowedEmails = envRaw
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean);
+    if (allowedEmails.includes(user.email.trim().toLowerCase())) {
+      return true;
+    }
+  }
+  // Backward compatibility for existing single-tenant DBs upgraded to multi-tenant:
+  // if no user has been flagged yet, the earliest active system-admin user is platform superadmin.
+  const anyExplicit = memoryDb.authUsers.some(
+    (u) => u.isPlatformSuperAdmin === true
+  );
+  if (!anyExplicit) {
+    const firstSysAdmin = memoryDb.authUsers.find(
+      (u) => u.active && u.roleId === 'role-director'
+    );
+    if (firstSysAdmin && firstSysAdmin.id === user.id) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function toPublicAuthUser(
+  user: AuthUserRecord,
+  rolesSource: RbacRole[] = memoryDb.rbacRoles
+): AuthUserPublic {
+  const role = rolesSource.find((r) => r.id === user.roleId);
   return {
     id: user.id,
     email: user.email,
@@ -263,6 +359,7 @@ export function toPublicAuthUser(user: AuthUserRecord): AuthUserPublic {
     roleId: user.roleId,
     roleName: role?.name ?? user.roleId,
     active: user.active,
+    isPlatformSuperAdmin: isPlatformSuperAdminUser(user),
     lastVisitedTab: user.lastVisitedTab || 'dashboard',
     lastLoginAt: user.lastLoginAt,
     createdAt: user.createdAt,
@@ -366,7 +463,7 @@ export function getSnapshot(
     rbacRoles: memoryDb.rbacRoles,
     ...(includeRbacDetails
       ? {
-          authUsers: memoryDb.authUsers.map(toPublicAuthUser),
+          authUsers: memoryDb.authUsers.map((u) => toPublicAuthUser(u)),
           authSessions: memoryDb.authSessions
             .slice(0, 50)
             .map(toPublicAuthSession),

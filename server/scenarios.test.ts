@@ -374,6 +374,128 @@ test('API-WORST-01: Locked period blocks mutations, opname shortage without note
   assert.match(hugeKasbon.data.error ?? '', /melebihi saldo tersedia/i);
 });
 
+test('API-SA-01: Platform Super Admin tenant control & server-enforced read-only impersonation', async () => {
+  // 1. Non-superadmin user must be blocked from /api/superadmin/*
+  const staffBlocked = await apiJson('GET', '/api/superadmin/overview', {
+    token: staffAccessToken,
+  });
+  assert.equal(staffBlocked.status, 403);
+  assert.equal(staffBlocked.data.code, 'SUPERADMIN_REQUIRED');
+
+  // 2. Super Admin can list overview & primary tenant exists
+  const ov1 = await apiJson('GET', '/api/superadmin/overview', {
+    token: adminAccessToken,
+  });
+  assert.equal(ov1.status, 200);
+  assert.ok(Array.isArray(ov1.data.tenants) && ov1.data.tenants.length >= 1);
+
+  // 3. Super Admin creates an isolated tenant workspace
+  const created = await apiJson('POST', '/api/superadmin/tenants', {
+    token: adminAccessToken,
+    body: {
+      name: 'CV Kopi Nusantara Uji',
+      industryPreset: 'fnb',
+      ownerName: 'Siti Rahma',
+      ownerEmail: 'siti@kopinusantara.id',
+      city: 'Bandung',
+      planId: 'bisnis',
+      subscriptionStatus: 'active',
+      billingCycle: 'monthly',
+      seedSampleData: false,
+    },
+  });
+  assert.equal(created.status, 201);
+  const tenantId = created.data.tenant.id as string;
+  assert.equal(created.data.tenant.planId, 'bisnis');
+
+  // 4. Suspend requires reason >= 3 chars; valid suspend succeeds & primary cannot be suspended
+  const badSuspend = await apiJson('PATCH', `/api/superadmin/tenants/${tenantId}`, {
+    token: adminAccessToken,
+    body: { status: 'suspended', suspendedReason: 'x' },
+  });
+  assert.equal(badSuspend.status, 400);
+
+  const primarySuspend = await apiJson('PATCH', '/api/superadmin/tenants/tenant-primary', {
+    token: adminAccessToken,
+    body: { status: 'suspended', suspendedReason: 'Test block' },
+  });
+  assert.equal(primarySuspend.status, 400);
+
+  const okSuspend = await apiJson('PATCH', `/api/superadmin/tenants/${tenantId}`, {
+    token: adminAccessToken,
+    body: { status: 'suspended', suspendedReason: 'Invoice belum lunas 14 hari' },
+  });
+  assert.equal(okSuspend.status, 200);
+  assert.equal(okSuspend.data.tenant.status, 'suspended');
+
+  // 5. Impersonate read-only requires audit reason >= 3 chars
+  const badImp = await apiJson('POST', `/api/superadmin/tenants/${tenantId}/impersonate`, {
+    token: adminAccessToken,
+    body: { reason: 'hi' },
+  });
+  assert.equal(badImp.status, 400);
+
+  // 6. Start read-only impersonation -> returns isolated tenant snapshot & view-only permissions
+  const startImp = await apiJson('POST', `/api/superadmin/tenants/${tenantId}/impersonate`, {
+    token: adminAccessToken,
+    body: { reason: 'Audit tiket support #901', ttlMinutes: 30 },
+  });
+  assert.equal(startImp.status, 200);
+  assert.equal(startImp.data.impersonation.readOnly, true);
+  assert.equal(startImp.data.snapshot.businessProfile.companyName, 'CV Kopi Nusantara Uji');
+  assert.equal(
+    (startImp.data.permissions as string[]).includes('requests:create'),
+    false
+  );
+
+  // 7. GET /api/state serves the impersonated tenant's isolated workspace
+  const impState = await apiJson('GET', '/api/state', { token: adminAccessToken });
+  assert.equal(impState.status, 200);
+  assert.equal(impState.data.businessProfile.companyName, 'CV Kopi Nusantara Uji');
+  assert.equal(impState.data.impersonation.tenantId, tenantId);
+
+  // 8. ALL mutating endpoints MUST be rejected with 403 READ_ONLY_IMPERSONATION
+  const blockedReq = await apiJson('POST', '/api/requests', {
+    token: adminAccessToken,
+    body: {
+      departmentId: 'dept-1',
+      requesterName: 'Siti',
+      title: 'Percobaan tulis saat impersonate',
+      category: 'Bahan Baku',
+      amount: 50_000,
+    },
+  });
+  assert.equal(blockedReq.status, 403);
+  assert.equal(blockedReq.data.code, 'READ_ONLY_IMPERSONATION');
+
+  const blockedTenantPatch = await apiJson(
+    'PATCH',
+    `/api/superadmin/tenants/${tenantId}`,
+    {
+      token: adminAccessToken,
+      body: { status: 'active' },
+    }
+  );
+  assert.equal(blockedTenantPatch.status, 403);
+  assert.equal(blockedTenantPatch.data.code, 'READ_ONLY_IMPERSONATION');
+
+  // 9. Stop impersonation restores primary tenant state & records blocked write in platform audit log
+  const stopImp = await apiJson('POST', '/api/superadmin/impersonation/stop', {
+    token: adminAccessToken,
+    body: { reason: 'Selesai investigasi' },
+  });
+  assert.equal(stopImp.status, 200);
+  assert.equal(stopImp.data.impersonation, null);
+  assert.equal(
+    (stopImp.data.permissions as string[]).includes('requests:create'),
+    true
+  );
+  const hasBlockedLog = (
+    stopImp.data.overview.auditLogs as Array<{ actionType: string }>
+  ).some((l) => l.actionType === 'impersonation_write_blocked');
+  assert.equal(hasBlockedLog, true);
+});
+
 test('API-SEC-03: Refresh token reuse attack revokes session and failed-login brute-force triggers lockout & 429', async () => {
   // 1. Rotate admin refresh token -> RT1 replaced by RT2
   const firstRotate = await apiJson('POST', '/api/auth/refresh', {

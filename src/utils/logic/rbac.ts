@@ -302,6 +302,7 @@ export const TAB_REQUIRED_PERMISSION: Record<NavTab, PermissionKey> = {
   whatsapp: 'modules:view',
   wiki: 'wiki:view',
   rbac: 'rbac:view',
+  superadmin: 'rbac:view',
 };
 
 export const TAB_FALLBACK_ORDER: NavTab[] = [
@@ -338,6 +339,7 @@ export const VALID_NAV_TABS = new Set<NavTab>([
   'tax',
   'whatsapp',
   'rbac',
+  'superadmin',
 ]);
 
 export function hasPermission(

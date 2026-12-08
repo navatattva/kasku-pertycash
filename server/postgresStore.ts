@@ -33,6 +33,8 @@ const COLLECTION_KEYS = [
   'authUsers',
   'authSessions',
   'securityPolicy',
+  'tenants',
+  'platformAuditLogs',
 ] as const;
 
 type CollectionKey = (typeof COLLECTION_KEYS)[number];
@@ -216,7 +218,7 @@ function validateLoadedDatabase(candidate: unknown): candidate is PersistedDatab
 function snapshotCollectionCache(db: PersistedDatabase): void {
   lastPersistedCollections = new Map();
   for (const key of COLLECTION_KEYS) {
-    lastPersistedCollections.set(key, JSON.stringify(db[key]));
+    lastPersistedCollections.set(key, JSON.stringify(db[key] ?? []));
   }
   lastPersistedMetaKey = `${db.schemaVersion}:${db.sequenceCounter}:${db.opnameCounter}:${db.dpCounter}:${db.closingCounter}`;
   lastPersistedActivitySequences = new Set(
@@ -256,7 +258,7 @@ async function writeFullSeedToPostgres(
     );
 
     for (const key of COLLECTION_KEYS) {
-      const serialized = JSON.stringify(db[key]);
+      const serialized = JSON.stringify(db[key] ?? []);
       await client.query(
         `
         INSERT INTO kasku_collections (collection_key, payload, updated_at)
@@ -379,6 +381,10 @@ export async function initPostgresDatabase(): Promise<PersistedDatabase> {
     ? rawMap.recurringExpenses
     : [];
   candidate.vendors = Array.isArray(rawMap.vendors) ? rawMap.vendors : [];
+  candidate.tenants = Array.isArray(rawMap.tenants) ? rawMap.tenants : [];
+  candidate.platformAuditLogs = Array.isArray(rawMap.platformAuditLogs)
+    ? rawMap.platformAuditLogs
+    : [];
   candidate.subscription = resolveSubscription(
     rawMap.subscription as Partial<PersistedDatabase['subscription']> | undefined
   );
@@ -408,7 +414,7 @@ function cloneDbForAsyncPersist(db: PersistedDatabase): {
 } {
   const collections = COLLECTION_KEYS.map((key) => ({
     key,
-    json: JSON.stringify(db[key]),
+    json: JSON.stringify(db[key] ?? []),
   }));
   const newActivityLogs = db.activityLogs.filter(
     (entry) => !lastPersistedActivitySequences.has(entry.sequence)

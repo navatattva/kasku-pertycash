@@ -22,7 +22,12 @@ import { registerRbacRoutes } from './server/routes/rbacRoutes.ts';
 import { registerRecurringRoutes } from './server/routes/recurringRoutes.ts';
 import { registerRequestRoutes } from './server/routes/requestsRoutes.ts';
 import { registerSubscriptionRoutes } from './server/routes/subscriptionRoutes.ts';
+import { registerSuperadminRoutes } from './server/routes/superadminRoutes.ts';
 import { registerUploadRoutes } from './server/routes/uploadsRoutes.ts';
+import {
+  ensureTenantRegistry,
+  getSnapshotForTenant,
+} from './server/services/superadminService.ts';
 import { handleSseStream } from './server/sse.ts';
 
 dotenv.config({ path: '.env.local' });
@@ -40,6 +45,7 @@ export async function createApp(options: CreateAppOptions = {}) {
   dotenv.config({ path: '.env.local' });
   dotenv.config({ path: '.env' });
   const storageMode = await initDatabase();
+  ensureTenantRegistry();
 
   const app = express();
   app.disable('x-powered-by');
@@ -61,11 +67,17 @@ export async function createApp(options: CreateAppOptions = {}) {
   registerAuthRoutes(app);
 
   app.get('/api/state', authenticateRequest, (req, res) => {
+    const imp = req.auth!.impersonation;
+    if (imp) {
+      res.json(getSnapshotForTenant(imp.tenantId, req.auth!.permissions, imp));
+      return;
+    }
     res.json(getSnapshot(req.auth!.permissions));
   });
 
   app.get('/api/stream', authenticateRequest, handleSseStream);
 
+  registerSuperadminRoutes(app);
   registerRbacRoutes(app);
   registerUploadRoutes(app);
   registerRequestRoutes(app);
