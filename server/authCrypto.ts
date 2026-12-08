@@ -142,6 +142,103 @@ export function verifyAccessToken(
   }
 }
 
+export interface PlatformAccessTokenPayload {
+  sub: string;
+  sid: string;
+  email: string;
+  iat: number;
+  exp: number;
+  type: 'platform_access';
+}
+
+export function signPlatformAccessToken(params: {
+  adminId: string;
+  sessionId: string;
+  email: string;
+  ttlSeconds: number;
+  nowMs?: number;
+}): { token: string; expiresAtIso: string } {
+  const nowSec = Math.floor((params.nowMs ?? Date.now()) / 1000);
+  const expSec = nowSec + Math.max(60, Math.floor(params.ttlSeconds));
+  const header = base64UrlEncode(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+  const payloadObj: PlatformAccessTokenPayload = {
+    sub: params.adminId,
+    sid: params.sessionId,
+    email: params.email,
+    iat: nowSec,
+    exp: expSec,
+    type: 'platform_access',
+  };
+  const payload = base64UrlEncode(JSON.stringify(payloadObj));
+  const unsigned = `${header}.${payload}`;
+  const sig = crypto
+    .createHmac('sha256', getSigningSecret())
+    .update(unsigned, 'utf8')
+    .digest('base64url');
+  return {
+    token: `${unsigned}.${sig}`,
+    expiresAtIso: new Date(expSec * 1000).toISOString(),
+  };
+}
+
+export function verifyPlatformAccessToken(
+  token: string,
+  nowMs: number = Date.now()
+): {
+  valid: boolean;
+  expired: boolean;
+  payload?: PlatformAccessTokenPayload;
+} {
+  if (!token || typeof token !== 'string') {
+    return { valid: false, expired: false };
+  }
+  const parts = token.split('.');
+  if (parts.length !== 3) {
+    return { valid: false, expired: false };
+  }
+  const [headerPart, payloadPart, sigPart] = parts;
+  if (!headerPart || !payloadPart || !sigPart) {
+    return { valid: false, expired: false };
+  }
+
+  try {
+    const unsigned = `${headerPart}.${payloadPart}`;
+    const expectedSig = crypto
+      .createHmac('sha256', getSigningSecret())
+      .update(unsigned, 'utf8')
+      .digest();
+    const providedSig = base64UrlDecode(sigPart);
+    if (
+      providedSig.length !== expectedSig.length ||
+      !crypto.timingSafeEqual(providedSig, expectedSig)
+    ) {
+      return { valid: false, expired: false };
+    }
+
+    const parsed = JSON.parse(
+      base64UrlDecode(payloadPart).toString('utf8')
+    ) as PlatformAccessTokenPayload;
+    if (
+      !parsed ||
+      typeof parsed.sub !== 'string' ||
+      typeof parsed.sid !== 'string' ||
+      typeof parsed.email !== 'string' ||
+      typeof parsed.exp !== 'number' ||
+      parsed.type !== 'platform_access'
+    ) {
+      return { valid: false, expired: false };
+    }
+
+    const nowSec = Math.floor(nowMs / 1000);
+    if (parsed.exp <= nowSec) {
+      return { valid: false, expired: true, payload: parsed };
+    }
+    return { valid: true, expired: false, payload: parsed };
+  } catch {
+    return { valid: false, expired: false };
+  }
+}
+
 export function sha256Hex(raw: string): string {
   return crypto.createHash('sha256').update(raw, 'utf8').digest('hex');
 }

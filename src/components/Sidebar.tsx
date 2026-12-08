@@ -16,7 +16,6 @@ import {
   MessageSquare,
   Receipt,
   RefreshCw,
-  ShieldAlert,
   ShieldCheck,
   TrendingUp,
   Wifi,
@@ -201,29 +200,13 @@ export function Sidebar({
         { id: 'wiki', label: 'Panduan & Wiki Fitur', icon: BookOpen },
       ],
     },
-    ...(currentUser.isPlatformSuperAdmin
-      ? [
-          {
-            groupLabel: 'Platform Control',
-            items: [
-              {
-                id: 'superadmin' as const,
-                label: 'Super Admin Tenant',
-                icon: ShieldAlert,
-              },
-            ],
-          },
-        ]
-      : []),
   ];
 
   const navGroups = rawGroups
     .map((group) => ({
       ...group,
       items: group.items.filter((item) =>
-        item.id === 'superadmin'
-          ? Boolean(currentUser.isPlatformSuperAdmin)
-          : canAccessTab(userPermissions, item.id)
+        canAccessTab(userPermissions, item.id)
       ),
     }))
     .filter((group) => group.items.length > 0);

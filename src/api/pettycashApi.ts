@@ -28,6 +28,8 @@ import type {
   PermissionKey,
   PettyCashLineItem,
   PettyCashRequest,
+  PlatformAuthBundle,
+  PlatformAuthStatus,
   PlatformOverviewResponse,
   PlatformTenantSummary,
   RbacRole,
@@ -1063,6 +1065,34 @@ export const pettycashApi = {
   },
 
   superadmin: {
+    getAuthStatus() {
+      return requestJson<PlatformAuthStatus>(
+        '/api/superadmin/auth/status',
+        undefined,
+        'Gagal memeriksa status Portal Platform Super Admin.'
+      );
+    },
+    claim(payload: { name: string; email: string; password: string }) {
+      return jsonPost<PlatformAuthBundle>(
+        '/api/superadmin/auth/claim',
+        payload,
+        'Gagal mengklaim akun Platform Super Admin.'
+      );
+    },
+    login(payload: { email: string; password: string }) {
+      return jsonPost<PlatformAuthBundle>(
+        '/api/superadmin/auth/login',
+        payload,
+        'Gagal masuk ke Portal Platform Super Admin.'
+      );
+    },
+    logout() {
+      return jsonPost<{ ok: boolean }>(
+        '/api/superadmin/auth/logout',
+        {},
+        'Gagal keluar dari Portal Platform Super Admin.'
+      );
+    },
     getOverview() {
       return requestJson<PlatformOverviewResponse>(
         '/api/superadmin/overview',
@@ -1130,7 +1160,6 @@ export const pettycashApi = {
         impersonation: ImpersonationSessionInfo;
         permissions: PermissionKey[];
         snapshot: AppStateSnapshot;
-        user: AuthUserPublic;
       }>(
         `/api/superadmin/tenants/${encodeURIComponent(tenantId)}/impersonate`,
         payload,
@@ -1141,8 +1170,6 @@ export const pettycashApi = {
       return jsonPost<{
         ok: boolean;
         impersonation: null;
-        permissions: PermissionKey[];
-        snapshot: AppStateSnapshot;
         overview: PlatformOverviewResponse;
       }>(
         '/api/superadmin/impersonation/stop',

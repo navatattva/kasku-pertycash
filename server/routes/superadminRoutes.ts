@@ -1,9 +1,13 @@
 import type { Express } from 'express';
-import { getSnapshot, toPublicAuthUser } from '../db.ts';
+import { authenticatePlatformAdmin } from '../middleware/authMiddleware.ts';
+import { authRateLimiterMiddleware } from '../middleware/rateLimiter.ts';
 import {
-  authenticateRequest,
-  requirePlatformSuperAdmin,
-} from '../middleware/authMiddleware.ts';
+  claimFirstPlatformAdmin,
+  getPlatformAuthStatus,
+  loginPlatformAdmin,
+  logoutPlatformSession,
+  resolvePlatformSessionInfo,
+} from '../services/platformAuthService.ts';
 import {
   createTenantWorkspace,
   getPlatformOverview,
@@ -13,19 +17,86 @@ import {
 } from '../services/superadminService.ts';
 
 export function registerSuperadminRoutes(app: Express): void {
+  // Public auth status for standalone Platform Super Admin portal
+  app.get('/api/superadmin/auth/status', (_req, res) => {
+    res.json(getPlatformAuthStatus());
+  });
+
+  // One-time claim/setup for first Platform Super Admin (locks once claimed or env set)
+  app.post(
+    '/api/superadmin/auth/claim',
+    authRateLimiterMiddleware,
+    (req, res) => {
+      const body = req.body as Record<string, unknown>;
+      if (!body || typeof body !== 'object') {
+        res.status(400).json({ error: 'Payload setup Super Admin tidak valid.' });
+        return;
+      }
+      const result = claimFirstPlatformAdmin({
+        name: String(body.name ?? ''),
+        email: String(body.email ?? ''),
+        password: String(body.password ?? ''),
+      });
+      if (!result.ok || !result.bundle) {
+        res.status(result.status ?? 400).json({ error: result.error });
+        return;
+      }
+      res.status(201).json(result.bundle);
+    }
+  );
+
+  // Separate Platform Super Admin login (never accepts tenant credentials)
+  app.post(
+    '/api/superadmin/auth/login',
+    authRateLimiterMiddleware,
+    (req, res) => {
+      const body = req.body as Record<string, unknown>;
+      if (!body || typeof body !== 'object') {
+        res.status(400).json({ error: 'Payload login tidak valid.' });
+        return;
+      }
+      const result = loginPlatformAdmin({
+        email: String(body.email ?? ''),
+        password: String(body.password ?? ''),
+      });
+      if (!result.ok || !result.bundle) {
+        res.status(result.status ?? 401).json({ error: result.error });
+        return;
+      }
+      res.json(result.bundle);
+    }
+  );
+
+  app.post(
+    '/api/superadmin/auth/logout',
+    authenticatePlatformAdmin,
+    (req, res) => {
+      logoutPlatformSession(req.platformAuth!.session);
+      res.json({ ok: true });
+    }
+  );
+
+  app.get(
+    '/api/superadmin/auth/me',
+    authenticatePlatformAdmin,
+    (req, res) => {
+      res.json(resolvePlatformSessionInfo(req.platformAuth!.session));
+    }
+  );
+
   app.get(
     '/api/superadmin/overview',
-    authenticateRequest,
-    requirePlatformSuperAdmin,
+    authenticatePlatformAdmin,
     (req, res) => {
-      res.json(getPlatformOverview(req.auth!.session, req.auth!.user));
+      res.json(
+        getPlatformOverview(req.platformAuth!.session, req.platformAuth!.actor)
+      );
     }
   );
 
   app.post(
     '/api/superadmin/tenants',
-    authenticateRequest,
-    requirePlatformSuperAdmin,
+    authenticatePlatformAdmin,
     (req, res) => {
       const body = req.body as Record<string, unknown>;
       if (!body || typeof body !== 'object') {
@@ -57,7 +128,7 @@ export function registerSuperadminRoutes(app: Express): void {
             body.trialDays !== undefined ? Number(body.trialDays) : undefined,
           seedSampleData: Boolean(body.seedSampleData),
         },
-        req.auth!.user
+        req.platformAuth!.actor
       );
 
       if (!result.ok || !result.tenant) {
@@ -68,15 +139,17 @@ export function registerSuperadminRoutes(app: Express): void {
       res.status(201).json({
         ok: true,
         tenant: result.tenant,
-        overview: getPlatformOverview(req.auth!.session, req.auth!.user),
+        overview: getPlatformOverview(
+          req.platformAuth!.session,
+          req.platformAuth!.actor
+        ),
       });
     }
   );
 
   app.patch(
     '/api/superadmin/tenants/:tenantId',
-    authenticateRequest,
-    requirePlatformSuperAdmin,
+    authenticatePlatformAdmin,
     (req, res) => {
       const tenantId = String(req.params.tenantId ?? '').trim();
       const body = req.body as Record<string, unknown>;
@@ -115,7 +188,7 @@ export function registerSuperadminRoutes(app: Express): void {
               : undefined,
           reason: typeof body.reason === 'string' ? body.reason : undefined,
         },
-        req.auth!.user
+        req.platformAuth!.actor
       );
 
       if (!result.ok || !result.tenant) {
@@ -126,21 +199,23 @@ export function registerSuperadminRoutes(app: Express): void {
       res.json({
         ok: true,
         tenant: result.tenant,
-        overview: getPlatformOverview(req.auth!.session, req.auth!.user),
+        overview: getPlatformOverview(
+          req.platformAuth!.session,
+          req.platformAuth!.actor
+        ),
       });
     }
   );
 
   app.post(
     '/api/superadmin/tenants/:tenantId/impersonate',
-    authenticateRequest,
-    requirePlatformSuperAdmin,
+    authenticatePlatformAdmin,
     (req, res) => {
       const tenantId = String(req.params.tenantId ?? '').trim();
       const body = (req.body ?? {}) as Record<string, unknown>;
       const result = startTenantImpersonation({
-        session: req.auth!.session,
-        actor: req.auth!.user,
+        session: req.platformAuth!.session,
+        actor: req.platformAuth!.actor,
         tenantId,
         reason: typeof body.reason === 'string' ? body.reason : '',
         ttlMinutes:
@@ -157,30 +232,28 @@ export function registerSuperadminRoutes(app: Express): void {
         impersonation: result.impersonation,
         permissions: result.permissions,
         snapshot: result.snapshot,
-        user: toPublicAuthUser(req.auth!.user),
       });
     }
   );
 
   app.post(
     '/api/superadmin/impersonation/stop',
-    authenticateRequest,
-    requirePlatformSuperAdmin,
+    authenticatePlatformAdmin,
     (req, res) => {
       const body = (req.body ?? {}) as Record<string, unknown>;
       stopTenantImpersonation({
-        session: req.auth!.session,
-        actor: req.auth!.user,
+        session: req.platformAuth!.session,
+        actor: req.platformAuth!.actor,
         reason: typeof body.reason === 'string' ? body.reason : undefined,
       });
 
-      const restoredPermissions = req.auth!.role.permissions;
       res.json({
         ok: true,
         impersonation: null,
-        permissions: restoredPermissions,
-        snapshot: getSnapshot(restoredPermissions),
-        overview: getPlatformOverview(req.auth!.session, req.auth!.user),
+        overview: getPlatformOverview(
+          req.platformAuth!.session,
+          req.platformAuth!.actor
+        ),
       });
     }
   );

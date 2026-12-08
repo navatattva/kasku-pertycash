@@ -124,6 +124,34 @@ export interface PlatformTenantRecord {
   workspaceData?: TenantWorkspaceData;
 }
 
+export interface PlatformAdminRecord {
+  id: string;
+  email: string;
+  name: string;
+  passwordSalt: string;
+  passwordHash: string;
+  active: boolean;
+  lastLoginAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PlatformSessionRecord {
+  id: string;
+  adminId: string;
+  adminEmail: string;
+  adminName: string;
+  source: 'database' | 'env';
+  issuedAt: string;
+  expiresAt: string;
+  revoked: boolean;
+  revokedReason?: string;
+  impersonatingTenantId?: string;
+  impersonatedAt?: string;
+  impersonationExpiresAt?: string;
+  impersonationReason?: string;
+}
+
 export interface PersistedDatabase {
   schemaVersion: number;
   businessProfile: BusinessProfileConfig;
@@ -152,6 +180,8 @@ export interface PersistedDatabase {
   securityPolicy: AuthSecurityPolicy;
   tenants?: PlatformTenantRecord[];
   platformAuditLogs?: PlatformAuditLogEntry[];
+  platformAdmins?: PlatformAdminRecord[];
+  platformSessions?: PlatformSessionRecord[];
   sequenceCounter: number;
   opnameCounter: number;
   dpCounter: number;
@@ -233,6 +263,12 @@ function readLocalFileDatabase(): PersistedDatabase {
     parsed.platformAuditLogs = Array.isArray(parsed.platformAuditLogs)
       ? parsed.platformAuditLogs
       : [];
+    parsed.platformAdmins = Array.isArray(parsed.platformAdmins)
+      ? parsed.platformAdmins
+      : [];
+    parsed.platformSessions = Array.isArray(parsed.platformSessions)
+      ? parsed.platformSessions
+      : [];
     return parsed;
   } catch {
     const seed = createSeedDatabase();
@@ -265,6 +301,12 @@ export async function initDatabase(): Promise<'postgres' | 'file'> {
     loaded.platformAuditLogs = Array.isArray(loaded.platformAuditLogs)
       ? loaded.platformAuditLogs
       : [];
+    loaded.platformAdmins = Array.isArray(loaded.platformAdmins)
+      ? loaded.platformAdmins
+      : [];
+    loaded.platformSessions = Array.isArray(loaded.platformSessions)
+      ? loaded.platformSessions
+      : [];
     Object.assign(memoryDb, loaded);
     return 'postgres';
   }
@@ -278,6 +320,12 @@ export async function initDatabase(): Promise<'postgres' | 'file'> {
   localDb.tenants = Array.isArray(localDb.tenants) ? localDb.tenants : [];
   localDb.platformAuditLogs = Array.isArray(localDb.platformAuditLogs)
     ? localDb.platformAuditLogs
+    : [];
+  localDb.platformAdmins = Array.isArray(localDb.platformAdmins)
+    ? localDb.platformAdmins
+    : [];
+  localDb.platformSessions = Array.isArray(localDb.platformSessions)
+    ? localDb.platformSessions
     : [];
   Object.assign(memoryDb, localDb);
   return 'file';
@@ -318,32 +366,9 @@ export function isValidActiveCategory(categoryName: string): boolean {
   );
 }
 
-export function isPlatformSuperAdminUser(user: AuthUserRecord): boolean {
-  if (!user.active) return false;
-  if (user.isPlatformSuperAdmin === true) return true;
-  const envRaw = process.env.PLATFORM_SUPERADMIN_EMAILS?.trim();
-  if (envRaw) {
-    const allowedEmails = envRaw
-      .split(',')
-      .map((s) => s.trim().toLowerCase())
-      .filter(Boolean);
-    if (allowedEmails.includes(user.email.trim().toLowerCase())) {
-      return true;
-    }
-  }
-  // Backward compatibility for existing single-tenant DBs upgraded to multi-tenant:
-  // if no user has been flagged yet, the earliest active system-admin user is platform superadmin.
-  const anyExplicit = memoryDb.authUsers.some(
-    (u) => u.isPlatformSuperAdmin === true
-  );
-  if (!anyExplicit) {
-    const firstSysAdmin = memoryDb.authUsers.find(
-      (u) => u.active && u.roleId === 'role-director'
-    );
-    if (firstSysAdmin && firstSysAdmin.id === user.id) {
-      return true;
-    }
-  }
+export function isPlatformSuperAdminUser(_user: AuthUserRecord): boolean {
+  // Platform Super Admin accounts are strictly isolated in memoryDb.platformAdmins
+  // and authenticated via dedicated platform_access tokens (never tenant user accounts).
   return false;
 }
 

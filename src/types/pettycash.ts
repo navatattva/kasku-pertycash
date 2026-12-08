@@ -736,6 +736,29 @@ export interface PlatformOverviewResponse {
   serverTime: string;
 }
 
+export interface PlatformAdminPublic {
+  id: string;
+  email: string;
+  name: string;
+  source: 'database' | 'env';
+  lastLoginAt?: string;
+  createdAt: string;
+}
+
+export interface PlatformAuthStatus {
+  needsClaim: boolean;
+  hasEnvCredentials: boolean;
+  envEmailHint?: string;
+}
+
+export interface PlatformAuthBundle {
+  accessToken: string;
+  accessTokenExpiresAt: string;
+  sessionId: string;
+  admin: PlatformAdminPublic;
+  impersonation: ImpersonationSessionInfo | null;
+}
+
 export type SubscriptionPlanId = 'lite' | 'starter' | 'bisnis' | 'pro';
 
 export type BillingCycle = 'monthly' | 'annual';

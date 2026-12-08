@@ -176,7 +176,6 @@ export function bootstrapFirstAdmin(params: {
     passwordSalt: salt,
     passwordHash: hash,
     active: true,
-    isPlatformSuperAdmin: true,
     lastVisitedTab: 'dashboard',
     failedLoginCount: 0,
     lastLoginAt: nowIso,

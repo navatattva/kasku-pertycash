@@ -32,8 +32,6 @@ import {
 } from '../../src/utils/subscriptionPlans.ts';
 import { verifyActivityLogsIntegrity } from '../activityLogUtils.ts';
 import {
-  type AuthSessionRecord,
-  type AuthUserRecord,
   type PlatformTenantRecord,
   type TenantWorkspaceData,
   getSnapshot,
@@ -42,6 +40,19 @@ import {
   writeDbAtomically,
 } from '../db.ts';
 import { createSeedDatabase } from '../seed.ts';
+
+export interface PlatformActor {
+  id: string;
+  name: string;
+  email: string;
+}
+
+export interface ImpersonationSessionHolder {
+  impersonatingTenantId?: string;
+  impersonatedAt?: string;
+  impersonationExpiresAt?: string;
+  impersonationReason?: string;
+}
 
 export const PRIMARY_TENANT_ID = 'tenant-primary';
 export const DEFAULT_IMPERSONATION_TTL_MINUTES = 60;
@@ -152,7 +163,7 @@ export function ensureTenantRegistry(): PlatformTenantRecord[] {
 export function appendPlatformAuditLog(params: {
   actionType: PlatformAuditActionType;
   tenant: Pick<PlatformTenantRecord, 'id' | 'code' | 'name'>;
-  actor: Pick<AuthUserRecord, 'id' | 'name' | 'email'>;
+  actor: PlatformActor;
   summary: string;
   reason?: string;
   metadata?: Record<string, string | number | boolean>;
@@ -292,8 +303,8 @@ export function buildTenantSummary(
 }
 
 export function getActiveImpersonationInfo(
-  session: AuthSessionRecord,
-  actor: Pick<AuthUserRecord, 'id' | 'name' | 'email'>,
+  session: ImpersonationSessionHolder,
+  actor: PlatformActor,
   nowMs: number = Date.now()
 ): ImpersonationSessionInfo | null {
   if (!session.impersonatingTenantId) return null;
@@ -354,8 +365,8 @@ export function getActiveImpersonationInfo(
 }
 
 export function getPlatformOverview(
-  session: AuthSessionRecord,
-  actor: AuthUserRecord
+  session: ImpersonationSessionHolder,
+  actor: PlatformActor
 ): PlatformOverviewResponse {
   const nowIso = new Date().toISOString();
   const tenants = ensureTenantRegistry();
@@ -532,7 +543,7 @@ export function createTenantWorkspace(
     trialDays?: number;
     seedSampleData?: boolean;
   },
-  actor: AuthUserRecord
+  actor: PlatformActor
 ): { ok: boolean; status?: number; error?: string; tenant?: PlatformTenantSummary } {
   const tenants = ensureTenantRegistry();
 
@@ -671,7 +682,7 @@ export function updateTenantControl(
     extendTrialDays?: number;
     reason?: string;
   },
-  actor: AuthUserRecord
+  actor: PlatformActor
 ): { ok: boolean; status?: number; error?: string; tenant?: PlatformTenantSummary } {
   const tenants = ensureTenantRegistry();
   const target = tenants.find((t) => t.id === tenantId);
@@ -884,8 +895,8 @@ export function updateTenantControl(
 }
 
 export function startTenantImpersonation(params: {
-  session: AuthSessionRecord;
-  actor: AuthUserRecord;
+  session: ImpersonationSessionHolder;
+  actor: PlatformActor;
   tenantId: string;
   reason?: string;
   ttlMinutes?: number;
@@ -965,8 +976,8 @@ export function startTenantImpersonation(params: {
 }
 
 export function stopTenantImpersonation(params: {
-  session: AuthSessionRecord;
-  actor: AuthUserRecord;
+  session: ImpersonationSessionHolder;
+  actor: PlatformActor;
   reason?: string;
 }): { ok: boolean; stoppedTenantId?: string } {
   const activeTenantId = params.session.impersonatingTenantId;
@@ -995,7 +1006,7 @@ export function stopTenantImpersonation(params: {
 
 export function recordBlockedImpersonationWrite(params: {
   impersonation: ImpersonationSessionInfo;
-  actor: Pick<AuthUserRecord, 'id' | 'name' | 'email'>;
+  actor: PlatformActor;
   method: string;
   path: string;
 }): void {

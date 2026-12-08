@@ -374,24 +374,62 @@ test('API-WORST-01: Locked period blocks mutations, opname shortage without note
   assert.match(hugeKasbon.data.error ?? '', /melebihi saldo tersedia/i);
 });
 
-test('API-SA-01: Platform Super Admin tenant control & server-enforced read-only impersonation', async () => {
-  // 1. Non-superadmin user must be blocked from /api/superadmin/*
+test('API-SA-01: Isolated Platform Super Admin auth, tenant control & server-enforced read-only impersonation', async () => {
+  // 1. BOTH tenant Direktur AND tenant Staff must be blocked from /api/superadmin/*
   const staffBlocked = await apiJson('GET', '/api/superadmin/overview', {
     token: staffAccessToken,
   });
   assert.equal(staffBlocked.status, 403);
   assert.equal(staffBlocked.data.code, 'SUPERADMIN_REQUIRED');
 
-  // 2. Super Admin can list overview & primary tenant exists
-  const ov1 = await apiJson('GET', '/api/superadmin/overview', {
+  const directorBlocked = await apiJson('GET', '/api/superadmin/overview', {
     token: adminAccessToken,
+  });
+  assert.equal(directorBlocked.status, 403);
+  assert.equal(directorBlocked.data.code, 'SUPERADMIN_REQUIRED');
+
+  // 2. First-run Platform Super Admin status shows needsClaim = true, then locks after claim
+  const statusBefore = await apiJson('GET', '/api/superadmin/auth/status');
+  assert.equal(statusBefore.status, 200);
+  assert.equal(statusBefore.data.needsClaim, true);
+
+  const claimed = await apiJson('POST', '/api/superadmin/auth/claim', {
+    body: {
+      name: 'Platform Owner',
+      email: 'owner@platform.kasku.id',
+      password: 'PlatformAman2026!',
+    },
+  });
+  assert.equal(claimed.status, 201);
+  const platformToken = claimed.data.accessToken as string;
+  assert.ok(platformToken);
+
+  const duplicateClaim = await apiJson('POST', '/api/superadmin/auth/claim', {
+    body: {
+      name: 'Attacker',
+      email: 'attacker@evil.id',
+      password: 'AttackerPass2026!',
+    },
+  });
+  assert.equal(duplicateClaim.status, 409);
+
+  // 3. Platform token cannot read tenant /api/state without active impersonation
+  const noImpState = await apiJson('GET', '/api/state', {
+    token: platformToken,
+  });
+  assert.equal(noImpState.status, 403);
+  assert.equal(noImpState.data.code, 'PLATFORM_IMPERSONATION_REQUIRED');
+
+  // 4. Platform Super Admin can list overview & primary tenant exists
+  const ov1 = await apiJson('GET', '/api/superadmin/overview', {
+    token: platformToken,
   });
   assert.equal(ov1.status, 200);
   assert.ok(Array.isArray(ov1.data.tenants) && ov1.data.tenants.length >= 1);
 
-  // 3. Super Admin creates an isolated tenant workspace
+  // 5. Platform Super Admin creates an isolated tenant workspace
   const created = await apiJson('POST', '/api/superadmin/tenants', {
-    token: adminAccessToken,
+    token: platformToken,
     body: {
       name: 'CV Kopi Nusantara Uji',
       industryPreset: 'fnb',
@@ -408,36 +446,36 @@ test('API-SA-01: Platform Super Admin tenant control & server-enforced read-only
   const tenantId = created.data.tenant.id as string;
   assert.equal(created.data.tenant.planId, 'bisnis');
 
-  // 4. Suspend requires reason >= 3 chars; valid suspend succeeds & primary cannot be suspended
+  // 6. Suspend requires reason >= 3 chars; valid suspend succeeds & primary cannot be suspended
   const badSuspend = await apiJson('PATCH', `/api/superadmin/tenants/${tenantId}`, {
-    token: adminAccessToken,
+    token: platformToken,
     body: { status: 'suspended', suspendedReason: 'x' },
   });
   assert.equal(badSuspend.status, 400);
 
   const primarySuspend = await apiJson('PATCH', '/api/superadmin/tenants/tenant-primary', {
-    token: adminAccessToken,
+    token: platformToken,
     body: { status: 'suspended', suspendedReason: 'Test block' },
   });
   assert.equal(primarySuspend.status, 400);
 
   const okSuspend = await apiJson('PATCH', `/api/superadmin/tenants/${tenantId}`, {
-    token: adminAccessToken,
+    token: platformToken,
     body: { status: 'suspended', suspendedReason: 'Invoice belum lunas 14 hari' },
   });
   assert.equal(okSuspend.status, 200);
   assert.equal(okSuspend.data.tenant.status, 'suspended');
 
-  // 5. Impersonate read-only requires audit reason >= 3 chars
+  // 7. Impersonate read-only requires audit reason >= 3 chars
   const badImp = await apiJson('POST', `/api/superadmin/tenants/${tenantId}/impersonate`, {
-    token: adminAccessToken,
+    token: platformToken,
     body: { reason: 'hi' },
   });
   assert.equal(badImp.status, 400);
 
-  // 6. Start read-only impersonation -> returns isolated tenant snapshot & view-only permissions
+  // 8. Start read-only impersonation -> returns isolated tenant snapshot & view-only permissions
   const startImp = await apiJson('POST', `/api/superadmin/tenants/${tenantId}/impersonate`, {
-    token: adminAccessToken,
+    token: platformToken,
     body: { reason: 'Audit tiket support #901', ttlMinutes: 30 },
   });
   assert.equal(startImp.status, 200);
@@ -448,15 +486,15 @@ test('API-SA-01: Platform Super Admin tenant control & server-enforced read-only
     false
   );
 
-  // 7. GET /api/state serves the impersonated tenant's isolated workspace
-  const impState = await apiJson('GET', '/api/state', { token: adminAccessToken });
+  // 9. GET /api/state serves the impersonated tenant's isolated workspace
+  const impState = await apiJson('GET', '/api/state', { token: platformToken });
   assert.equal(impState.status, 200);
   assert.equal(impState.data.businessProfile.companyName, 'CV Kopi Nusantara Uji');
   assert.equal(impState.data.impersonation.tenantId, tenantId);
 
-  // 8. ALL mutating endpoints MUST be rejected with 403 READ_ONLY_IMPERSONATION
+  // 10. ALL mutating endpoints MUST be rejected with 403 READ_ONLY_IMPERSONATION
   const blockedReq = await apiJson('POST', '/api/requests', {
-    token: adminAccessToken,
+    token: platformToken,
     body: {
       departmentId: 'dept-1',
       requesterName: 'Siti',
@@ -472,28 +510,34 @@ test('API-SA-01: Platform Super Admin tenant control & server-enforced read-only
     'PATCH',
     `/api/superadmin/tenants/${tenantId}`,
     {
-      token: adminAccessToken,
+      token: platformToken,
       body: { status: 'active' },
     }
   );
   assert.equal(blockedTenantPatch.status, 403);
   assert.equal(blockedTenantPatch.data.code, 'READ_ONLY_IMPERSONATION');
 
-  // 9. Stop impersonation restores primary tenant state & records blocked write in platform audit log
+  // 11. Stop impersonation exits back to platform console & logs blocked write
   const stopImp = await apiJson('POST', '/api/superadmin/impersonation/stop', {
-    token: adminAccessToken,
+    token: platformToken,
     body: { reason: 'Selesai investigasi' },
   });
   assert.equal(stopImp.status, 200);
   assert.equal(stopImp.data.impersonation, null);
-  assert.equal(
-    (stopImp.data.permissions as string[]).includes('requests:create'),
-    true
-  );
   const hasBlockedLog = (
     stopImp.data.overview.auditLogs as Array<{ actionType: string }>
   ).some((l) => l.actionType === 'impersonation_write_blocked');
   assert.equal(hasBlockedLog, true);
+
+  // 12. Logout revokes platform session
+  const logoutRes = await apiJson('POST', '/api/superadmin/auth/logout', {
+    token: platformToken,
+  });
+  assert.equal(logoutRes.status, 200);
+  const afterLogout = await apiJson('GET', '/api/superadmin/overview', {
+    token: platformToken,
+  });
+  assert.equal(afterLogout.status, 401);
 });
 
 test('API-SEC-03: Refresh token reuse attack revokes session and failed-login brute-force triggers lockout & 429', async () => {

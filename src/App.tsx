@@ -1,14 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Eye, Menu, Plus, CheckCircle2, X } from 'lucide-react';
-import { pettycashApi } from './api/pettycashApi.ts';
+import {
+  CheckCircle2,
+  Eye,
+  LogOut,
+  Menu,
+  Plus,
+  ShieldAlert,
+  X,
+} from 'lucide-react';
+import { pettycashApi, setAuthTokensInMemory } from './api/pettycashApi.ts';
 import type {
   ActivityLogIntegrityReport,
   AppStateSnapshot,
+  AuthUserPublic,
   Department,
   FraudGuardConfig,
   ImpersonationSessionInfo,
   PermissionKey,
   PettyCashRequest,
+  PlatformAuthBundle,
+  RbacRole,
   TaxModuleConfig,
 } from './types/pettycash.ts';
 import { useAuthSession } from './hooks/useAuthSession.ts';
@@ -41,6 +52,7 @@ import { ActivityLogView } from './components/ActivityLogView.tsx';
 import { MasterDataView } from './components/MasterDataView.tsx';
 import { ModulesView } from './components/ModulesView.tsx';
 import { RbacManagementView } from './components/RbacManagementView.tsx';
+import { SuperAdminAuthScreen } from './components/SuperAdminAuthScreen.tsx';
 import { SuperAdminView } from './components/SuperAdminView.tsx';
 import { WikiView } from './components/WikiView.tsx';
 import { ForecastView } from './components/ForecastView.tsx';
@@ -107,9 +119,10 @@ const DEFAULT_ACTIVITY_INTEGRITY: ActivityLogIntegrityReport = {
 export default function App() {
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [publicView, setPublicView] = useState<'landing' | 'auth'>(() => {
+  const [publicView, setPublicView] = useState<'landing' | 'auth' | 'superadmin'>(() => {
     if (typeof window === 'undefined') return 'landing';
     const hash = window.location.hash;
+    if (hash === '#superadmin') return 'superadmin';
     const hasVerify = Boolean(
       parseKasbonVerificationParams(window.location.search).verifyKasbonId
     );
@@ -118,6 +131,27 @@ export default function App() {
     }
     return 'landing';
   });
+  const [platformBundle, setPlatformBundle] =
+    useState<PlatformAuthBundle | null>(null);
+  const [platformImpersonationPerms, setPlatformImpersonationPerms] = useState<
+    PermissionKey[]
+  >([]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onHashChange = () => {
+      if (window.location.hash === '#superadmin') {
+        setPublicView('superadmin');
+      } else if (
+        window.location.hash === '#login' ||
+        window.location.hash === '#setup'
+      ) {
+        setPublicView('auth');
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
   const [preferredAuthMode, setPreferredAuthMode] = useState<
     'login' | 'setup' | null
   >(() => {
@@ -182,17 +216,56 @@ export default function App() {
     logout,
     syncLastVisitedTab,
     syncLiveRolesFromSnapshot,
-    applyImpersonationState,
   } = useAuthSession({
     onLoginSuccessRestoreTab: handleLoginSuccessRestoreTab,
   });
 
-  const currentUser = sessionBundle?.user ?? null;
-  const currentRole = sessionBundle?.role ?? null;
-  const userPermissions = sessionBundle?.permissions ?? [];
-  const activeImpersonation = sessionBundle?.impersonation ?? null;
-  const isPlatformSuperAdmin = Boolean(currentUser?.isPlatformSuperAdmin);
+  const activeImpersonation = platformBundle?.impersonation ?? null;
+  const isPlatformImpersonating = Boolean(
+    platformBundle && platformBundle.impersonation
+  );
   const [stoppingImpersonation, setStoppingImpersonation] = useState(false);
+
+  const syntheticPlatformUser: AuthUserPublic | null = platformBundle
+    ? {
+        id: platformBundle.admin.id,
+        email: platformBundle.admin.email,
+        name: platformBundle.admin.name,
+        roleId: 'platform-readonly',
+        roleName: 'Platform Super Admin (Read-Only)',
+        active: true,
+        isPlatformSuperAdmin: true,
+        lastVisitedTab: 'dashboard',
+        createdAt: platformBundle.admin.createdAt,
+        updatedAt: platformBundle.admin.createdAt,
+      }
+    : null;
+
+  const syntheticPlatformRole: RbacRole | null = platformBundle
+    ? {
+        id: 'platform-readonly',
+        name: 'Platform Super Admin (Read-Only)',
+        slug: 'platform-readonly',
+        description: 'Mode audit baca-saja lintas tenant.',
+        permissions: platformImpersonationPerms,
+        isSystem: true,
+        updatedAt: platformBundle.admin.createdAt,
+      }
+    : null;
+
+  const currentUser = isPlatformImpersonating
+    ? syntheticPlatformUser
+    : (sessionBundle?.user ?? null);
+  const currentRole = isPlatformImpersonating
+    ? syntheticPlatformRole
+    : (sessionBundle?.role ?? null);
+  const userPermissions = isPlatformImpersonating
+    ? platformImpersonationPerms
+    : (sessionBundle?.permissions ?? []);
+  const workspaceAuthenticated = isPlatformImpersonating || isAuthenticated;
+  const workspaceAccessToken = isPlatformImpersonating
+    ? (platformBundle?.accessToken ?? null)
+    : (sessionBundle?.accessToken ?? null);
 
   const handleRedirectToModules = useCallback(() => {
     setActiveTab(getFirstPermittedTab(userPermissions, 'modules'));
@@ -200,9 +273,15 @@ export default function App() {
 
   const handleSessionRevoked = useCallback(
     (reason: string) => {
+      if (isPlatformImpersonating) {
+        setPlatformBundle(null);
+        setPlatformImpersonationPerms([]);
+        setAuthTokensInMemory(null, null);
+        return;
+      }
       logout('expired', reason, true);
     },
-    [logout]
+    [isPlatformImpersonating, logout]
   );
 
   const {
@@ -221,15 +300,41 @@ export default function App() {
     activeKasbonCount,
     actions,
   } = usePettyCashStore({
-    isAuthenticated,
-    accessToken: sessionBundle?.accessToken ?? null,
+    isAuthenticated: workspaceAuthenticated,
+    accessToken: workspaceAccessToken,
     userPermissions,
     activeTab,
-    isImpersonating: Boolean(activeImpersonation),
+    isImpersonating: isPlatformImpersonating,
     onRedirectToModules: handleRedirectToModules,
     onSyncRoles: syncLiveRolesFromSnapshot,
     onSessionRevoked: handleSessionRevoked,
   });
+
+  const handlePlatformAuthenticated = useCallback(
+    (bundle: PlatformAuthBundle) => {
+      setAuthTokensInMemory(bundle.accessToken, null);
+      setPlatformBundle(bundle);
+      setPlatformImpersonationPerms([]);
+      setPublicView('superadmin');
+      if (typeof window !== 'undefined') {
+        const base = `${window.location.pathname}${window.location.search}`;
+        window.history.replaceState(null, '', `${base}#superadmin`);
+      }
+    },
+    []
+  );
+
+  const handlePlatformLogout = useCallback(async () => {
+    try {
+      await pettycashApi.superadmin.logout();
+    } catch {
+      // Best-effort server revoke
+    }
+    setPlatformBundle(null);
+    setPlatformImpersonationPerms([]);
+    setAuthTokensInMemory(null, null);
+    setPublicView('superadmin');
+  }, []);
 
   const handleImpersonationStarted = useCallback(
     (payload: {
@@ -237,7 +342,10 @@ export default function App() {
       permissions: PermissionKey[];
       snapshot: AppStateSnapshot;
     }) => {
-      applyImpersonationState(payload.impersonation, payload.permissions);
+      setPlatformBundle((prev) =>
+        prev ? { ...prev, impersonation: payload.impersonation } : prev
+      );
+      setPlatformImpersonationPerms(payload.permissions);
       replaceStateSnapshot(payload.snapshot);
       setNewReqModalOpen(false);
       setTopUpDept(null);
@@ -248,18 +356,20 @@ export default function App() {
         `Masuk mode Impersonate Read-Only pada tenant ${payload.impersonation.tenantCode} (${payload.impersonation.tenantName}).`
       );
     },
-    [applyImpersonationState, replaceStateSnapshot, showToast]
+    [replaceStateSnapshot, showToast]
   );
 
   const handleStopImpersonation = useCallback(async () => {
     if (stoppingImpersonation) return;
     setStoppingImpersonation(true);
     try {
-      const res = await pettycashApi.superadmin.stopImpersonation();
-      applyImpersonationState(null, res.permissions);
-      replaceStateSnapshot(res.snapshot);
-      setActiveTab('superadmin');
-      showToast('Berhasil keluar dari mode Impersonate Read-Only.');
+      await pettycashApi.superadmin.stopImpersonation();
+      setPlatformBundle((prev) =>
+        prev ? { ...prev, impersonation: null } : prev
+      );
+      setPlatformImpersonationPerms([]);
+      setMobileMenuOpen(false);
+      showToast('Kembali ke Console Platform Super Admin.');
     } catch (err) {
       showToast(
         err instanceof Error
@@ -269,12 +379,7 @@ export default function App() {
     } finally {
       setStoppingImpersonation(false);
     }
-  }, [
-    stoppingImpersonation,
-    applyImpersonationState,
-    replaceStateSnapshot,
-    showToast,
-  ]);
+  }, [stoppingImpersonation, showToast]);
 
   // Reset transient modals on logout / session expiry
   useEffect(() => {
@@ -289,7 +394,7 @@ export default function App() {
 
   // Keep activeTab valid against live RBAC permissions & enabled optional modules
   useEffect(() => {
-    if (!isAuthenticated || !state) return;
+    if (!workspaceAuthenticated || !state) return;
     if (
       pendingVerifyKasbonId &&
       canAccessTab(userPermissions, 'down-payments') &&
@@ -298,7 +403,7 @@ export default function App() {
       setActiveTab('down-payments');
       return;
     }
-    if (activeTab === 'superadmin' && !isPlatformSuperAdmin) {
+    if (activeTab === 'superadmin') {
       setActiveTab(getFirstPermittedTab(userPermissions, 'dashboard'));
       return;
     }
@@ -312,21 +417,26 @@ export default function App() {
       setActiveTab(validTab);
     }
   }, [
-    isAuthenticated,
-    isPlatformSuperAdmin,
+    workspaceAuthenticated,
     state,
     userPermissions,
     activeTab,
     pendingVerifyKasbonId,
   ]);
 
-  // Persist user's last visited tab to server whenever it changes post-login
+  // Persist user's last visited tab to server whenever it changes post-login (skip during platform impersonation)
   useEffect(() => {
-    if (!isAuthenticated || !state) return;
+    if (!isAuthenticated || isPlatformImpersonating || !state) return;
     if (lastSyncedTabRef.current === activeTab) return;
     lastSyncedTabRef.current = activeTab;
     syncLastVisitedTab(activeTab);
-  }, [isAuthenticated, state, activeTab, syncLastVisitedTab]);
+  }, [
+    isAuthenticated,
+    isPlatformImpersonating,
+    state,
+    activeTab,
+    syncLastVisitedTab,
+  ]);
 
   const handleConsumeVerifyKasbon = useCallback(() => {
     setPendingVerifyKasbonId(null);
@@ -379,7 +489,69 @@ export default function App() {
     }
   };
 
-  if (!isAuthenticated || !currentUser || !currentRole) {
+  const handleOpenPlatformPortal = () => {
+    setPublicView('superadmin');
+    if (typeof window !== 'undefined') {
+      const base = `${window.location.pathname}${window.location.search}`;
+      window.history.replaceState(null, '', `${base}#superadmin`);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  // Standalone Platform Super Admin Console (completely separate from tenant workspace)
+  if (platformBundle && !platformBundle.impersonation) {
+    return (
+      <div className="min-h-screen bg-[#f5f6f8] flex flex-col">
+        <header className="sticky top-0 z-30 h-16 bg-slate-950 text-white border-b-2 border-[#fcc015] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="h-8 w-8 rounded-[6px] bg-[#fcc015] text-slate-950 flex items-center justify-center shrink-0">
+              <ShieldAlert className="h-4 w-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-bold tracking-tight truncate">
+                  KasKu Platform Console
+                </span>
+                <span className="hidden sm:inline-block rounded-[4px] bg-white/10 border border-white/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#fcc015]">
+                  Platform Owner
+                </span>
+              </div>
+              <p className="text-[11px] text-white/60 truncate">
+                {platformBundle.admin.name} · {platformBundle.admin.email}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => void handlePlatformLogout()}
+            className="inline-flex items-center gap-1.5 rounded-[6px] border border-white/25 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/15 transition-colors shrink-0"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            Keluar
+          </button>
+        </header>
+        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <SuperAdminView
+            activeImpersonation={null}
+            onImpersonationStarted={handleImpersonationStarted}
+            onStopImpersonation={handleStopImpersonation}
+          />
+        </main>
+      </div>
+    );
+  }
+
+  if (!workspaceAuthenticated || !currentUser || !currentRole) {
+    if (publicView === 'superadmin') {
+      return (
+        <SuperAdminAuthScreen
+          onAuthenticated={handlePlatformAuthenticated}
+          onBackToTenantLogin={() => handleEnterAuth('login')}
+          onBackToLanding={handleBackToLanding}
+        />
+      );
+    }
+
     const forceAuth =
       publicView === 'auth' ||
       Boolean(expiredNotice) ||
@@ -404,6 +576,7 @@ export default function App() {
         onBootstrap={bootstrapAdmin}
         initialMode={preferredAuthMode}
         onBackToLanding={handleBackToLanding}
+        onOpenPlatformPortal={handleOpenPlatformPortal}
       />
     );
   }
@@ -436,7 +609,11 @@ export default function App() {
           void refreshNow();
         }}
         onLogout={() => {
-          void logout('manual');
+          if (isPlatformImpersonating) {
+            void handleStopImpersonation();
+          } else {
+            void logout('manual');
+          }
         }}
         pendingForRoleCount={pendingCounts.forRole}
         totalPendingCount={pendingCounts.total}
@@ -929,14 +1106,6 @@ export default function App() {
                     onCancelInvoice={actions.cancelInvoice}
                   />
                 )}
-
-              {activeTab === 'superadmin' && isPlatformSuperAdmin && (
-                <SuperAdminView
-                  activeImpersonation={activeImpersonation}
-                  onImpersonationStarted={handleImpersonationStarted}
-                  onStopImpersonation={handleStopImpersonation}
-                />
-              )}
 
               {activeTab === 'rbac' && canAccessTab(userPermissions, 'rbac') && (
                 <RbacManagementView

@@ -40,6 +40,7 @@ interface AuthScreenProps {
   }) => Promise<{ ok: boolean; error?: string }>;
   initialMode?: 'setup' | 'login' | null;
   onBackToLanding?: () => void;
+  onOpenPlatformPortal?: () => void;
 }
 
 const VALUE_POINTS = [
@@ -58,6 +59,7 @@ export function AuthScreen({
   onBootstrap,
   initialMode = null,
   onBackToLanding,
+  onOpenPlatformPortal,
 }: AuthScreenProps) {
   const [name, setName] = useState('Hendra Kusuma');
   const [companyName, setCompanyName] = useState(DEFAULT_BUSINESS_NAME);
@@ -546,7 +548,21 @@ export function AuthScreen({
       <footer className="border-t border-black/10 bg-white">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-[#4a4a4a] sm:px-6 lg:px-8">
           <span>{brandTitle} · Manajemen Petty Cash &amp; Approval</span>
-          <span>Akses terenkripsi · Mendukung ekspor jurnal akuntansi</span>
+          <div className="flex flex-wrap items-center gap-4">
+            <span>Akses terenkripsi · Mendukung ekspor jurnal akuntansi</span>
+            {onOpenPlatformPortal && (
+              <a
+                href="#superadmin"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onOpenPlatformPortal();
+                }}
+                className="font-semibold text-slate-600 hover:text-[#1434cb] underline underline-offset-4 transition-colors"
+              >
+                Portal Platform
+              </a>
+            )}
+          </div>
         </div>
       </footer>
 

@@ -35,6 +35,8 @@ const COLLECTION_KEYS = [
   'securityPolicy',
   'tenants',
   'platformAuditLogs',
+  'platformAdmins',
+  'platformSessions',
 ] as const;
 
 type CollectionKey = (typeof COLLECTION_KEYS)[number];
@@ -384,6 +386,12 @@ export async function initPostgresDatabase(): Promise<PersistedDatabase> {
   candidate.tenants = Array.isArray(rawMap.tenants) ? rawMap.tenants : [];
   candidate.platformAuditLogs = Array.isArray(rawMap.platformAuditLogs)
     ? rawMap.platformAuditLogs
+    : [];
+  candidate.platformAdmins = Array.isArray(rawMap.platformAdmins)
+    ? rawMap.platformAdmins
+    : [];
+  candidate.platformSessions = Array.isArray(rawMap.platformSessions)
+    ? rawMap.platformSessions
     : [];
   candidate.subscription = resolveSubscription(
     rawMap.subscription as Partial<PersistedDatabase['subscription']> | undefined
