@@ -336,28 +336,28 @@ export default function App() {
       />
 
       <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
-        {/* Top Bar Contract: Breadcrumb on left, 1 Primary CTA on right */}
-        <header className="sticky top-0 z-10 h-16 bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 sm:gap-8">
+        {/* Top Bar Contract: Visa Nova alternate-palette header with paired white foreground & gold rule */}
+        <header className="v-surface v-alternate visa-gold-rule sticky top-0 z-10 h-16 bg-[#1434cb] text-white px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 sm:gap-8">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Buka menu navigasi"
-              className="lg:hidden p-2 -ml-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 shrink-0"
+              className="lg:hidden p-2 -ml-2 rounded-[6px] text-white/85 hover:text-white hover:bg-white/10 shrink-0"
             >
               <Menu className="h-5 w-5" />
             </button>
             <div className="flex items-center gap-2 text-sm min-w-0">
-              <span className="hidden sm:inline text-slate-400 whitespace-nowrap">
+              <span className="hidden sm:inline text-white/75 whitespace-nowrap">
                 {businessProfile.companyName}
               </span>
               <span
                 aria-hidden="true"
-                className="hidden sm:inline text-slate-300"
+                className="hidden sm:inline text-[#fcc015]"
               >
                 /
               </span>
-              <h1 className="font-display text-sm sm:text-base font-semibold text-slate-900 truncate">
+              <h1 className="font-display text-sm sm:text-base font-semibold text-white truncate">
                 {TAB_TITLES[activeTab]}
               </h1>
             </div>
@@ -368,7 +368,7 @@ export default function App() {
               type="button"
               onClick={() => setNewReqModalOpen(true)}
               aria-label="Ajukan Petty Cash"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3 sm:px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 rounded-[6px] bg-white px-3 sm:px-4 py-2 text-xs font-semibold text-[#1434cb] hover:bg-[#f6f9ff] active:bg-[#e5edff] transition-colors whitespace-nowrap shrink-0"
             >
               <Plus className="h-4 w-4" />
               <span className="sm:hidden">Ajukan</span>
@@ -388,13 +388,13 @@ export default function App() {
               ? 'border-rose-200 bg-rose-50 text-rose-900'
               : ev.isGraceActive
                 ? 'border-amber-200 bg-amber-50 text-amber-900'
-                : 'border-emerald-200 bg-emerald-50/80 text-emerald-950';
+                : 'border-[#1434cb]/15 bg-[#f6f9ff] text-black';
             return (
               <div
                 className={`no-print flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2 text-xs sm:px-6 lg:px-8 ${tone}`}
               >
                 <span>
-                  <strong className="font-semibold">{ev.statusLabel}</strong>
+                  <strong className="font-semibold text-[#1434cb]">{ev.statusLabel}</strong>
                   <span aria-hidden="true"> · </span>
                   {ev.isTrialActive
                     ? 'Semua fitur Pro aktif tanpa batas. Paket UMKM mulai Rp 29.000/bln.'
@@ -405,7 +405,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => handleSelectTab('billing')}
-                  className="font-semibold underline underline-offset-4 hover:opacity-80"
+                  className="font-semibold text-[#1434cb] underline underline-offset-4 hover:text-[#173be8]"
                 >
                   Kelola Paket →
                 </button>
@@ -454,7 +454,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={fetchInitialState}
-                className="mt-4 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
+                className="mt-4 rounded-[6px] bg-[#1434cb] px-4 py-2 text-xs font-semibold text-white hover:bg-[#173be8] active:bg-[#0f2595]"
               >
                 Muat Ulang Data
               </button>

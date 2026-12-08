@@ -194,7 +194,7 @@ export function CreateKasbonModal({
                 value={employeeId}
                 onChange={(e) => handleEmployeeChange(e.target.value)}
                 required
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1434cb] focus:outline-none"
               >
                 {activeEmployees.map((emp) => (
                   <option key={emp.id} value={emp.id}>
@@ -216,7 +216,7 @@ export function CreateKasbonModal({
                 value={departmentId}
                 onChange={(e) => setDepartmentId(e.target.value)}
                 required
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1434cb] focus:outline-none"
               >
                 {activeMetrics.map((m) => (
                   <option key={m.department.id} value={m.department.id}>
@@ -262,7 +262,7 @@ export function CreateKasbonModal({
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Contoh: Uang Muka Bongkar Kontainer & Tol Rute Semarang"
               required
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#1434cb] focus:outline-none"
             />
           </div>
 
@@ -282,7 +282,7 @@ export function CreateKasbonModal({
                 id="kasbon-category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1434cb] focus:outline-none"
               >
                 {activeCategories.map((c) => (
                   <option key={c.id} value={c.name}>
@@ -304,7 +304,7 @@ export function CreateKasbonModal({
                   id="kasbon-vehicle"
                   value={vehicleId}
                   onChange={(e) => setVehicleId(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1434cb] focus:outline-none"
                 >
                   <option value="">Non-unit / Umum</option>
                   {activeVehicles.map((v) => (
@@ -335,7 +335,7 @@ export function CreateKasbonModal({
                 }
                 placeholder="1.500.000"
                 required
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono tabular-nums text-slate-900 focus:border-emerald-700 focus:outline-none"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono tabular-nums text-slate-900 focus:border-[#1434cb] focus:outline-none"
               />
             </div>
 
@@ -353,7 +353,7 @@ export function CreateKasbonModal({
                 min={todayDate}
                 onChange={(e) => setDueDate(e.target.value)}
                 required
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono text-slate-900 focus:border-emerald-700 focus:outline-none"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono text-slate-900 focus:border-[#1434cb] focus:outline-none"
               />
             </div>
           </div>
@@ -371,7 +371,7 @@ export function CreateKasbonModal({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Rincian estimasi biaya atau rencana setor struk"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#1434cb] focus:outline-none"
             />
           </div>
 
@@ -392,7 +392,7 @@ export function CreateKasbonModal({
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+              className="rounded-lg bg-[#1434cb] px-4 py-2 text-xs font-semibold text-white hover:bg-[#173be8] disabled:opacity-50"
             >
               {submitting ? 'Mengirim...' : 'Kirim Pengajuan Kasbon'}
             </button>

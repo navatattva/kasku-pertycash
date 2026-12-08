@@ -418,7 +418,7 @@ export function ModulesView({
       <section className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <Layers className="h-4 w-4 text-emerald-700 shrink-0" />
+            <Layers className="h-4 w-4 text-[#1434cb] shrink-0" />
             <h2 className="text-base font-semibold text-slate-900">
               Pusat Modul Tambahan &amp; Pengendalian {businessProfile.companyName}
             </h2>
@@ -434,7 +434,7 @@ export function ModulesView({
             Status Modul Sistem
           </p>
           <p className="mt-0.5 font-mono tabular-nums text-xl font-bold text-slate-900">
-            <span className="text-emerald-700">{activeCount}</span>
+            <span className="text-[#1434cb]">{activeCount}</span>
             <span className="text-slate-400 text-sm"> / 5 Aktif</span>
           </p>
         </div>
@@ -446,7 +446,7 @@ export function ModulesView({
         className="bg-white border border-slate-200 rounded-xl p-5 space-y-4"
       >
         <div className="flex items-start gap-2.5 border-b border-slate-100 pb-3">
-          <Building2 className="h-4 w-4 text-emerald-700 mt-0.5 shrink-0" />
+          <Building2 className="h-4 w-4 text-[#1434cb] mt-0.5 shrink-0" />
           <div>
             <h3 className="text-sm font-semibold text-slate-900">
               Profil Bisnis &amp; Preset Industri
@@ -549,7 +549,7 @@ export function ModulesView({
                       type="checkbox"
                       checked={seedCategories}
                       onChange={(e) => setSeedCategories(e.target.checked)}
-                      className="h-3.5 w-3.5 rounded border-slate-300 text-emerald-700"
+                      className="h-3.5 w-3.5 rounded border-slate-300 text-[#1434cb] accent-[#1434cb]"
                     />
                     <span>Tambah kategori starter</span>
                   </label>
@@ -558,7 +558,7 @@ export function ModulesView({
                       type="checkbox"
                       checked={seedDepartments}
                       onChange={(e) => setSeedDepartments(e.target.checked)}
-                      className="h-3.5 w-3.5 rounded border-slate-300 text-emerald-700"
+                      className="h-3.5 w-3.5 rounded border-slate-300 text-[#1434cb] accent-[#1434cb]"
                     />
                     <span>Tambah unit starter</span>
                   </label>
@@ -568,7 +568,7 @@ export function ModulesView({
                   type="button"
                   disabled={busyPreset}
                   onClick={handleApplyPreset}
-                  className="rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50 whitespace-nowrap"
+                  className="rounded-lg bg-[#1434cb] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#173be8] disabled:opacity-50 whitespace-nowrap"
                 >
                   {busyPreset ? 'Menerapkan...' : 'Terapkan Preset'}
                 </button>
@@ -603,7 +603,7 @@ export function ModulesView({
               data-testid={`module-card-${card.id}`}
               className={`bg-white rounded-xl border p-5 flex flex-col justify-between gap-4 transition-colors ${
                 card.enabled
-                  ? 'border-emerald-700/35'
+                  ? 'border-[#1434cb]/35'
                   : 'border-slate-200'
               }`}
             >
@@ -684,7 +684,7 @@ export function ModulesView({
                         )
                       }
                       aria-label={`Buka ${card.sidebarMenuName}`}
-                      className="inline-flex items-center gap-1 rounded-lg border border-emerald-700/30 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 whitespace-nowrap"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#1434cb]/30 bg-[#f6f9ff]hover:bg-[#eaf0ff] whitespace-nowrap"
                     >
                       <span>Buka Menu</span>
                       <ArrowRight className="h-3.5 w-3.5" />
@@ -722,7 +722,7 @@ export function ModulesView({
                         className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 disabled:opacity-50 ${
                           card.enabled
                             ? 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
-                            : 'bg-emerald-700 text-white hover:bg-emerald-800'
+                            : 'bg-[#1434cb] text-white hover:bg-[#173be8]'
                         }`}
                       >
                         {card.enabled ? 'Nonaktifkan' : card.toggleLabel}
@@ -772,7 +772,7 @@ export function ModulesView({
                 onChange={(e) =>
                   onUpdateFraudGuard({ requireReceiptImage: e.target.checked })
                 }
-                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-700"
+                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#1434cb] accent-[#1434cb]"
               />
               <span>
                 <strong className="block text-slate-900">
@@ -794,7 +794,7 @@ export function ModulesView({
                     blockDuplicateReceiptRef: e.target.checked,
                   })
                 }
-                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-700"
+                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#1434cb] accent-[#1434cb]"
               />
               <span>
                 <strong className="block text-slate-900">
@@ -814,7 +814,7 @@ export function ModulesView({
                 onChange={(e) =>
                   onUpdateFraudGuard({ preventSelfApproval: e.target.checked })
                 }
-                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-700"
+                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#1434cb] accent-[#1434cb]"
               />
               <span>
                 <strong className="block text-slate-900">
@@ -1044,7 +1044,7 @@ export function ModulesView({
                 onChange={(e) =>
                   onUpdateTaxModule({ enablePpn: e.target.checked })
                 }
-                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-700"
+                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#1434cb] accent-[#1434cb]"
               />
               <span>
                 <strong className="block text-slate-900">PPN Masukan 11%</strong>
@@ -1061,7 +1061,7 @@ export function ModulesView({
                 onChange={(e) =>
                   onUpdateTaxModule({ enablePph23: e.target.checked })
                 }
-                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-700"
+                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#1434cb] accent-[#1434cb]"
               />
               <span>
                 <strong className="block text-slate-900">PPh Pasal 23 (2%)</strong>
@@ -1078,7 +1078,7 @@ export function ModulesView({
                 onChange={(e) =>
                   onUpdateTaxModule({ enablePph21: e.target.checked })
                 }
-                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-700"
+                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#1434cb] accent-[#1434cb]"
               />
               <span>
                 <strong className="block text-slate-900">
@@ -1151,7 +1151,7 @@ export function ModulesView({
                     autoSendOnNewRequest: e.target.checked,
                   })
                 }
-                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-700"
+                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#1434cb] accent-[#1434cb]"
               />
               <span>
                 <strong className="block text-slate-900">
@@ -1172,7 +1172,7 @@ export function ModulesView({
                     autoSendOnDecision: e.target.checked,
                   })
                 }
-                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-700"
+                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#1434cb] accent-[#1434cb]"
               />
               <span>
                 <strong className="block text-slate-900">
@@ -1193,7 +1193,7 @@ export function ModulesView({
                     lowBalanceReminder: e.target.checked,
                   })
                 }
-                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-700"
+                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#1434cb] accent-[#1434cb]"
               />
               <span>
                 <strong className="block text-slate-900">

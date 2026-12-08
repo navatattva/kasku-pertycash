@@ -140,8 +140,8 @@ export function ReceiptUploader({
           htmlFor={inputId}
           className={`flex flex-col items-center justify-center rounded-lg border border-dashed px-4 py-4 text-center cursor-pointer transition-colors ${
             isRequired
-              ? 'border-amber-400 bg-amber-50/40 hover:border-emerald-600 hover:bg-emerald-50/30'
-              : 'border-slate-300 bg-slate-50 hover:border-emerald-600 hover:bg-emerald-50/30'
+              ? 'border-amber-400 bg-amber-50/40 hover:border-[#1434cb] hover:bg-[#f6f9ff]'
+              : 'border-slate-300 bg-slate-50 hover:border-[#1434cb] hover:bg-[#f6f9ff]'
           }`}
         >
           <Upload className="h-5 w-5 text-slate-400 mb-1" />

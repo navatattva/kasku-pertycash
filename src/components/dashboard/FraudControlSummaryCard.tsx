@@ -188,7 +188,7 @@ export function FraudControlSummaryCard({
           <button
             type="button"
             onClick={onNavigateApprovals}
-            className="font-semibold text-emerald-700 hover:text-emerald-800 hover:underline"
+            className="font-semibold text-[#1434cb] hover:text-[#173be8] hover:underline"
           >
             Periksa Antrean Approval →
           </button>
@@ -216,7 +216,7 @@ export function FraudControlSummaryCard({
             <button
               type="button"
               onClick={onNavigateForecast}
-              className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:text-emerald-800 hover:underline"
+              className="inline-flex items-center gap-1 font-semibold text-[#1434cb] hover:text-[#173be8] hover:underline"
             >
               <TrendingUp className="h-3.5 w-3.5" />
               <span>Buka Forecast Kas</span>

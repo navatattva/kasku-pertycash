@@ -38,7 +38,7 @@ export function PricingModal({
       <div className="relative flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
         <div className="flex flex-col gap-4 border-b border-slate-200 px-6 py-5 sm:flex-row sm:items-start sm:justify-between">
           <div className="space-y-1">
-            <p className="text-xs font-semibold tracking-wide text-emerald-700 uppercase">
+            <p className="text-xs font-semibold tracking-wide text-[#1434cb] uppercase">
               Gratis Uji Coba {TRIAL_DURATION_DAYS} Hari · Akses Penuh Paket Pro
             </p>
             <h2
@@ -54,16 +54,16 @@ export function PricingModal({
           </div>
           <div className="flex items-center gap-3 self-end sm:self-start">
             <div
-              className="inline-flex items-center gap-1 rounded-lg bg-slate-100 p-1"
+              className="inline-flex items-center gap-1 rounded-[6px] bg-slate-100 p-1"
               role="group"
               aria-label="Siklus penagihan"
             >
               <button
                 type="button"
                 onClick={() => setCycle('monthly')}
-                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`rounded-[4px] px-3 py-1.5 text-xs font-medium transition-colors ${
                   cycle === 'monthly'
-                    ? 'bg-white text-slate-900 shadow-xs'
+                    ? 'bg-white text-[#1434cb] font-semibold shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -72,9 +72,9 @@ export function PricingModal({
               <button
                 type="button"
                 onClick={() => setCycle('annual')}
-                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`rounded-[4px] px-3 py-1.5 text-xs font-medium transition-colors ${
                   cycle === 'annual'
-                    ? 'bg-white text-slate-900 shadow-xs'
+                    ? 'bg-white text-[#1434cb] font-semibold shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -85,7 +85,7 @@ export function PricingModal({
               type="button"
               onClick={onClose}
               aria-label="Tutup daftar paket"
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-800"
+              className="flex h-9 w-9 items-center justify-center rounded-[6px] border border-slate-200 text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-800"
             >
               <X className="h-4 w-4" />
             </button>
@@ -106,9 +106,9 @@ export function PricingModal({
               return (
                 <div
                   key={plan.id}
-                  className={`flex flex-col justify-between rounded-xl border p-5 ${
+                  className={`flex flex-col justify-between rounded-[6px] border p-5 ${
                     plan.recommended
-                      ? 'border-emerald-600 bg-emerald-50/30 ring-1 ring-emerald-600/20'
+                      ? 'border-[#1434cb] border-t-[3px] border-t-[#fcc015] bg-[#f6f9ff]/40'
                       : 'border-slate-200 bg-white'
                   }`}
                 >
@@ -118,7 +118,7 @@ export function PricingModal({
                         {plan.name}
                       </h3>
                       {plan.recommended && (
-                        <span className="text-[11px] font-semibold text-emerald-700">
+                        <span className="text-[11px] font-semibold text-[#1434cb]">
                           Paling Populer
                         </span>
                       )}
@@ -146,7 +146,7 @@ export function PricingModal({
                     <ul className="mt-4 space-y-2.5 border-t border-slate-100 pt-4 text-xs text-slate-700">
                       {plan.highlights.map((item) => (
                         <li key={item} className="flex items-start gap-2">
-                          <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-700" />
+                          <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1434cb]" />
                           <span className="leading-snug">{item}</span>
                         </li>
                       ))}
@@ -160,9 +160,9 @@ export function PricingModal({
                         onClose();
                         onStartTrial();
                       }}
-                      className={`mt-5 w-full rounded-lg px-4 py-2 text-xs font-semibold transition-colors ${
+                      className={`mt-5 w-full rounded-[6px] px-4 py-2 text-xs font-semibold transition-colors ${
                         plan.recommended
-                          ? 'bg-emerald-700 text-white hover:bg-emerald-800'
+                          ? 'bg-[#1434cb] text-white hover:bg-[#173be8] active:bg-[#0f2595]'
                           : 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
                       }`}
                     >

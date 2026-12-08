@@ -129,7 +129,7 @@ export function FraudGuardView({
                 await onUpdateFraudGuard({ enabled: true });
                 setSaving(false);
               }}
-              className="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+              className="rounded-lg bg-[#1434cb] px-4 py-2 text-xs font-semibold text-white hover:bg-[#173be8] disabled:opacity-50"
             >
               {saving ? 'Mengaktifkan...' : 'Aktifkan Guard Anti-Fraud'}
             </button>
@@ -209,7 +209,7 @@ export function FraudGuardView({
               onChange={(e) =>
                 applyGuardUpdate({ requireReceiptImage: e.target.checked })
               }
-              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-700"
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#1434cb] focus:ring-[#1434cb]"
             />
             <div className="min-w-0">
               <span className="block text-sm font-semibold text-slate-900">
@@ -230,7 +230,7 @@ export function FraudGuardView({
               onChange={(e) =>
                 applyGuardUpdate({ blockDuplicateReceiptRef: e.target.checked })
               }
-              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-700"
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#1434cb] focus:ring-[#1434cb]"
             />
             <div className="min-w-0">
               <span className="block text-sm font-semibold text-slate-900">
@@ -250,7 +250,7 @@ export function FraudGuardView({
               onChange={(e) =>
                 applyGuardUpdate({ preventSelfApproval: e.target.checked })
               }
-              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-700"
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#1434cb] focus:ring-[#1434cb]"
             />
             <div className="min-w-0">
               <span className="block text-sm font-semibold text-slate-900">
@@ -284,7 +284,7 @@ export function FraudGuardView({
                 onChange={(e) =>
                   setReceiptMinStr(formatNumberInput(e.target.value))
                 }
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono tabular-nums text-slate-900 focus:border-emerald-700 focus:outline-none disabled:bg-slate-100"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono tabular-nums text-slate-900 focus:border-[#1434cb] focus:outline-none disabled:bg-slate-100"
               />
             </div>
 
@@ -304,7 +304,7 @@ export function FraudGuardView({
                 onChange={(e) =>
                   setMaxSingleStr(formatNumberInput(e.target.value))
                 }
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono tabular-nums text-slate-900 focus:border-emerald-700 focus:outline-none disabled:bg-slate-100"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono tabular-nums text-slate-900 focus:border-[#1434cb] focus:outline-none disabled:bg-slate-100"
               />
             </div>
 
@@ -324,7 +324,7 @@ export function FraudGuardView({
                 onChange={(e) =>
                   setHighValueStr(formatNumberInput(e.target.value))
                 }
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono tabular-nums text-slate-900 focus:border-emerald-700 focus:outline-none disabled:bg-slate-100"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono tabular-nums text-slate-900 focus:border-[#1434cb] focus:outline-none disabled:bg-slate-100"
               />
             </div>
 
@@ -343,7 +343,7 @@ export function FraudGuardView({
                 disabled={!canManageModules}
                 value={dupWindowStr}
                 onChange={(e) => setDupWindowStr(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono tabular-nums text-slate-900 focus:border-emerald-700 focus:outline-none disabled:bg-slate-100"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono tabular-nums text-slate-900 focus:border-[#1434cb] focus:outline-none disabled:bg-slate-100"
               />
             </div>
           </div>

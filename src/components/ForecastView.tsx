@@ -145,7 +145,7 @@ export function ForecastView({
                 await onEnableForecastModule();
                 setEnabling(false);
               }}
-              className="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+              className="rounded-lg bg-[#1434cb] px-4 py-2 text-xs font-semibold text-white hover:bg-[#173be8] disabled:opacity-50"
             >
               {enabling ? 'Mengaktifkan...' : 'Aktifkan Modul Forecast'}
             </button>
@@ -221,7 +221,7 @@ export function ForecastView({
               onChange={(e) =>
                 setHorizonDays(Number(e.target.value) as 14 | 30 | 60)
               }
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-emerald-700 focus:outline-none"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#1434cb] focus:outline-none"
             >
               <option value={14}>14 Hari Ke Depan</option>
               <option value={30}>30 Hari Ke Depan</option>
@@ -242,7 +242,7 @@ export function ForecastView({
               onChange={(e) =>
                 setColdMethod(e.target.value as ColdForecastMethod)
               }
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-emerald-700 focus:outline-none"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#1434cb] focus:outline-none"
             >
               {(Object.keys(COLD_METHOD_LABELS) as ColdForecastMethod[]).map(
                 (key) => (
@@ -274,7 +274,7 @@ export function ForecastView({
                   Math.max(10, Math.min(100, Number(e.target.value) || 70))
                 )
               }
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-emerald-700 focus:outline-none disabled:bg-slate-100 disabled:text-slate-400"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-[#1434cb] focus:outline-none disabled:bg-slate-100 disabled:text-slate-400"
             />
           </div>
         </div>
@@ -290,7 +290,7 @@ export function ForecastView({
             onClick={() => setIncludePending((prev) => !prev)}
             className={`rounded-lg border px-3 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
               includePending
-                ? 'border-emerald-700 bg-emerald-50 text-emerald-800'
+                ? 'border-[#1434cb] bg-[#f6f9ff] text-[#1434cb]'
                 : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
             }`}
           >
@@ -685,7 +685,7 @@ export function ForecastView({
                           <button
                             type="button"
                             onClick={() => onOpenTopUp(dept)}
-                            className="font-mono tabular-nums font-semibold text-emerald-700 hover:text-emerald-800 hover:underline"
+                            className="font-mono tabular-nums font-semibold text-[#1434cb] hover:text-[#173be8] hover:underline"
                           >
                             + {formatIDR(div.recommendedTopUp)}
                           </button>

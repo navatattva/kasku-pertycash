@@ -275,7 +275,7 @@ export function BillingView({
               <span
                 className={`font-semibold ${
                   evaluated.isTrialActive
-                    ? 'text-emerald-700'
+                    ? 'text-[#1434cb]'
                     : evaluated.isGraceActive
                       ? 'text-amber-700'
                       : evaluated.isExpiredFallback
@@ -338,7 +338,7 @@ export function BillingView({
               <button
                 type="button"
                 onClick={() => setEditingProfile((prev) => !prev)}
-                className="text-xs font-medium text-emerald-700 underline-offset-4 hover:underline"
+                className="text-xs font-medium text-[#1434cb] underline-offset-4 hover:text-[#173be8] hover:underline"
               >
                 {editingProfile
                   ? 'Batal ubah kontak penagihan'
@@ -365,7 +365,7 @@ export function BillingView({
                 type="text"
                 value={billingContactInput}
                 onChange={(e) => setBillingContactInput(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-emerald-600 focus:outline-none"
+                className="mt-1 w-full rounded-[6px] border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-[#1434cb] focus:outline-none"
                 placeholder="Nama owner / finance"
               />
             </div>
@@ -381,7 +381,7 @@ export function BillingView({
                 type="email"
                 value={billingEmailInput}
                 onChange={(e) => setBillingEmailInput(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-emerald-600 focus:outline-none"
+                className="mt-1 w-full rounded-[6px] border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-[#1434cb] focus:outline-none"
                 placeholder="finance@perusahaan.id"
               />
             </div>
@@ -389,7 +389,7 @@ export function BillingView({
               <button
                 type="submit"
                 disabled={busyAction}
-                className="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-800 disabled:opacity-60"
+                className="rounded-[6px] bg-[#1434cb] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#173be8] active:bg-[#0f2595] disabled:opacity-60"
               >
                 {busyAction ? 'Menyimpan...' : 'Simpan Kontak'}
               </button>
@@ -439,12 +439,12 @@ export function BillingView({
                     <div
                       className={`h-full rounded-full transition-all ${
                         isUnlimited
-                          ? 'w-1/4 bg-emerald-600/40'
+                          ? 'w-1/4 bg-[#1434cb]/35'
                           : isFull || isLocked
                             ? 'bg-rose-600'
                             : isNear
                               ? 'bg-amber-500'
-                              : 'bg-emerald-600'
+                              : 'bg-[#1434cb]'
                       }`}
                       style={
                         isUnlimited
@@ -489,9 +489,9 @@ export function BillingView({
             <button
               type="button"
               onClick={() => setSelectedCycle('monthly')}
-              className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              className={`rounded-[4px] px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                 selectedCycle === 'monthly'
-                  ? 'bg-white text-slate-900 shadow-xs'
+                  ? 'bg-white text-[#1434cb] shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -500,9 +500,9 @@ export function BillingView({
             <button
               type="button"
               onClick={() => setSelectedCycle('annual')}
-              className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              className={`rounded-[4px] px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                 selectedCycle === 'annual'
-                  ? 'bg-white text-slate-900 shadow-xs'
+                  ? 'bg-white text-[#1434cb] shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -545,9 +545,9 @@ export function BillingView({
             return (
               <div
                 key={plan.id}
-                className={`flex flex-col justify-between rounded-xl border p-5 transition-colors ${
+                className={`flex flex-col justify-between rounded-[6px] border p-5 transition-colors ${
                   plan.recommended
-                    ? 'border-emerald-600 bg-white ring-1 ring-emerald-600/20'
+                    ? 'border-[#1434cb] border-t-[3px] border-t-[#fcc015] bg-[#f6f9ff]/40'
                     : 'border-slate-200 bg-white'
                 }`}
               >
@@ -557,7 +557,7 @@ export function BillingView({
                       {plan.name}
                     </h4>
                     {plan.recommended ? (
-                      <span className="text-[11px] font-semibold text-emerald-700">
+                      <span className="text-[11px] font-semibold text-[#1434cb]">
                         Paling Populer
                       </span>
                     ) : isExactActive ? (
@@ -589,7 +589,7 @@ export function BillingView({
                   <ul className="mt-4 space-y-2.5 border-t border-slate-100 pt-4 text-xs text-slate-700">
                     {plan.highlights.map((item) => (
                       <li key={item} className="flex items-start gap-2">
-                        <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-700" />
+                        <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1434cb]" />
                         <span className="leading-snug">{item}</span>
                       </li>
                     ))}
@@ -603,11 +603,11 @@ export function BillingView({
                     setErrorMsg('');
                     setCheckoutPlan(plan);
                   }}
-                  className={`mt-6 w-full rounded-lg px-4 py-2.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed ${
+                  className={`mt-6 w-full rounded-[6px] px-4 py-2.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed ${
                     isExactActive
                       ? 'bg-slate-100 text-slate-500'
                       : plan.recommended
-                        ? 'bg-emerald-700 text-white hover:bg-emerald-800 disabled:opacity-60'
+                        ? 'bg-[#1434cb] text-white hover:bg-[#173be8] active:bg-[#0f2595] disabled:opacity-60'
                         : 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 disabled:opacity-60'
                   }`}
                 >
@@ -635,7 +635,7 @@ export function BillingView({
                   <th
                     key={p.id}
                     className={`px-4 py-3 text-center font-semibold ${
-                      p.recommended ? 'text-emerald-800' : 'text-slate-700'
+                      p.recommended ? 'text-[#1434cb]' : 'text-slate-700'
                     }`}
                   >
                     {p.name}
@@ -680,7 +680,7 @@ export function BillingView({
                       <td key={p.id} className="px-4 py-2.5 text-center">
                         {included ? (
                           <Check
-                            className="mx-auto h-4 w-4 text-emerald-700"
+                            className="mx-auto h-4 w-4 text-[#1434cb]"
                             aria-label="Termasuk"
                           />
                         ) : (
@@ -795,7 +795,7 @@ export function BillingView({
                                 setConfirmTarget(inv);
                                 setPaymentRefInput('');
                               }}
-                              className="text-xs font-semibold text-emerald-700 underline-offset-4 hover:underline"
+                              className="text-xs font-semibold text-[#1434cb] underline-offset-4 hover:text-[#173be8] hover:underline"
                             >
                               Konfirmasi Bayar
                             </button>
@@ -881,47 +881,51 @@ export function BillingView({
                     </span>
                   </div>
 
-                  <div>
-                    <span className="block font-medium text-slate-700">
+                  <fieldset>
+                    <legend className="block font-medium text-slate-700">
                       Metode Pembayaran
-                    </span>
+                    </legend>
                     <div className="mt-2 grid grid-cols-2 gap-2.5">
-                      <button
-                        type="button"
-                        onClick={() => setPaymentMethod('bank_transfer')}
-                        className={`flex items-center gap-2 rounded-lg border px-3 py-2.5 text-left transition-colors ${
-                          paymentMethod === 'bank_transfer'
-                            ? 'border-emerald-600 bg-emerald-50/50 text-emerald-900'
-                            : 'border-slate-200 text-slate-700 hover:bg-slate-50'
-                        }`}
-                      >
-                        <CreditCard className="h-4 w-4 shrink-0" />
-                        <div>
-                          <div className="font-semibold">Transfer Bank</div>
+                      <label className="visa-radio-option flex cursor-pointer items-start gap-2.5 rounded-[6px] px-3 py-2.5 text-left">
+                        <input
+                          type="radio"
+                          name="paymentMethod"
+                          value="bank_transfer"
+                          checked={paymentMethod === 'bank_transfer'}
+                          onChange={() => setPaymentMethod('bank_transfer')}
+                          className="v-radio mt-0.5 shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 font-semibold text-slate-900">
+                            <CreditCard className="h-3.5 w-3.5 shrink-0 text-[#1434cb]" />
+                            <span>Transfer Bank</span>
+                          </div>
                           <div className="text-[11px] text-slate-500">
                             BCA / Mandiri
                           </div>
                         </div>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setPaymentMethod('qris')}
-                        className={`flex items-center gap-2 rounded-lg border px-3 py-2.5 text-left transition-colors ${
-                          paymentMethod === 'qris'
-                            ? 'border-emerald-600 bg-emerald-50/50 text-emerald-900'
-                            : 'border-slate-200 text-slate-700 hover:bg-slate-50'
-                        }`}
-                      >
-                        <QrCode className="h-4 w-4 shrink-0" />
-                        <div>
-                          <div className="font-semibold">QRIS</div>
+                      </label>
+                      <label className="visa-radio-option flex cursor-pointer items-start gap-2.5 rounded-[6px] px-3 py-2.5 text-left">
+                        <input
+                          type="radio"
+                          name="paymentMethod"
+                          value="qris"
+                          checked={paymentMethod === 'qris'}
+                          onChange={() => setPaymentMethod('qris')}
+                          className="v-radio mt-0.5 shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 font-semibold text-slate-900">
+                            <QrCode className="h-3.5 w-3.5 shrink-0 text-[#1434cb]" />
+                            <span>QRIS</span>
+                          </div>
                           <div className="text-[11px] text-slate-500">
                             Semua e-wallet &amp; bank
                           </div>
                         </div>
-                      </button>
+                      </label>
                     </div>
-                  </div>
+                  </fieldset>
 
                   <div>
                     <label
@@ -936,7 +940,7 @@ export function BillingView({
                       value={payerName}
                       onChange={(e) => setPayerName(e.target.value)}
                       required
-                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-emerald-600 focus:outline-none"
+                      className="mt-1 w-full rounded-[6px] border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-[#1434cb] focus:outline-none"
                     />
                   </div>
 
@@ -953,7 +957,7 @@ export function BillingView({
                       value={checkoutNotes}
                       onChange={(e) => setCheckoutNotes(e.target.value)}
                       placeholder="Contoh: Transfer dari rekening operasional"
-                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-emerald-600 focus:outline-none"
+                      className="mt-1 w-full rounded-[6px] border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-[#1434cb] focus:outline-none"
                     />
                   </div>
                 </>
@@ -964,14 +968,14 @@ export function BillingView({
               <button
                 type="button"
                 onClick={() => setCheckoutPlan(null)}
-                className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                className="rounded-[6px] border border-slate-300 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={busyAction}
-                className="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
+                className="rounded-[6px] bg-[#1434cb] px-4 py-2 text-xs font-semibold text-white hover:bg-[#173be8] active:bg-[#0f2595] disabled:opacity-60"
               >
                 {busyAction
                   ? 'Memproses...'
@@ -1041,7 +1045,7 @@ export function BillingView({
                   value={paymentRefInput}
                   onChange={(e) => setPaymentRefInput(e.target.value)}
                   placeholder="Contoh: TRF-BCA-20261207-001"
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-emerald-600 focus:outline-none"
+                  className="mt-1 w-full rounded-[6px] border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-[#1434cb] focus:outline-none"
                 />
               </div>
             </div>
@@ -1050,14 +1054,14 @@ export function BillingView({
               <button
                 type="button"
                 onClick={() => setConfirmTarget(null)}
-                className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                className="rounded-[6px] border border-slate-300 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={busyAction}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#1434cb] px-4 py-2 text-xs font-semibold text-white hover:bg-[#173be8] active:bg-[#0f2595] disabled:opacity-60"
               >
                 <ShieldCheck className="h-3.5 w-3.5" />
                 {busyAction ? 'Mengaktifkan...' : 'Konfirmasi & Aktifkan Paket'}
@@ -1249,7 +1253,7 @@ export function BillingView({
                           <button
                             type="button"
                             onClick={() => handleCopy(acc.accountNumber)}
-                            className="inline-flex items-center gap-1 text-emerald-700 hover:underline print:hidden"
+                            className="inline-flex items-center gap-1 text-[#1434cb] hover:text-[#173be8] hover:underline print:hidden"
                           >
                             <Copy className="h-3 w-3" />
                             {copiedAccount === acc.accountNumber
@@ -1276,7 +1280,7 @@ export function BillingView({
                       setConfirmTarget(target);
                       setPaymentRefInput('');
                     }}
-                    className="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
+                    className="rounded-[6px] bg-[#1434cb] px-4 py-2 text-xs font-semibold text-white hover:bg-[#173be8] active:bg-[#0f2595]"
                   >
                     Konfirmasi Sudah Bayar
                   </button>

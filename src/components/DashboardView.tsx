@@ -351,7 +351,7 @@ export function DashboardView({
                               ? 'bg-rose-600'
                               : m.budgetUtilizationPct >= 70
                               ? 'bg-amber-500'
-                              : 'bg-emerald-700'
+                              : 'bg-[#1434cb]'
                           }`}
                           style={{ width: `${utilizationBarWidth}%` }}
                         />
@@ -371,7 +371,7 @@ export function DashboardView({
                       <button
                         type="button"
                         onClick={() => onOpenTopUp(department)}
-                        className="text-xs font-semibold text-emerald-700 hover:text-emerald-800 whitespace-nowrap"
+                        className="text-xs font-semibold text-[#1434cb] hover:text-[#173be8] whitespace-nowrap"
                       >
                         + Top-Up Saldo {department.code}
                       </button>
@@ -404,7 +404,7 @@ export function DashboardView({
             <button
               type="button"
               onClick={onNavigateApprovals}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:text-emerald-800 whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#1434cb] hover:text-[#173be8] whitespace-nowrap shrink-0"
             >
               <span>Lihat Semua</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -464,7 +464,7 @@ export function DashboardView({
                             type="button"
                             onClick={() => onPreviewReceipt(req)}
                             aria-label={`Lihat Nota ${req.requestNumber}`}
-                            className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:text-emerald-800 hover:underline"
+                            className="inline-flex items-center gap-1 font-semibold text-[#1434cb] hover:text-[#173be8] hover:underline"
                           >
                             <ImageIcon className="h-3.5 w-3.5" />
                             <span>Lihat Nota</span>
@@ -483,7 +483,7 @@ export function DashboardView({
                             type="button"
                             onClick={() => onQuickDecision(req, 'approve')}
                             aria-label={`Setujui ${req.requestNumber}`}
-                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800 whitespace-nowrap"
+                            className="inline-flex items-center gap-1 rounded-lg bg-[#1434cb] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#173be8] whitespace-nowrap"
                           >
                             <CheckCircle2 className="h-3.5 w-3.5" />
                             <span>Setujui</span>
@@ -530,7 +530,7 @@ export function DashboardView({
             <button
               type="button"
               onClick={onNavigateReports}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:text-emerald-800 whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#1434cb] hover:text-[#173be8] whitespace-nowrap shrink-0"
             >
               <span>Laporan Lengkap</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -555,7 +555,7 @@ export function DashboardView({
                   </div>
                   <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-emerald-700"
+                      className="h-full rounded-full bg-[#1434cb]"
                       style={{ width: `${Math.min(100, cat.sharePct)}%` }}
                     />
                   </div>

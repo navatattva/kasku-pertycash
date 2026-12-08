@@ -82,7 +82,7 @@ export function TaxModuleView({
                 await onUpdateTaxModule({ enabled: true });
                 setSaving(false);
               }}
-              className="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+              className="rounded-lg bg-[#1434cb] px-4 py-2 text-xs font-semibold text-white hover:bg-[#173be8] disabled:opacity-50"
             >
               {saving ? 'Mengaktifkan...' : 'Aktifkan Modul Pajak'}
             </button>
@@ -188,7 +188,7 @@ export function TaxModuleView({
               checked={taxModule.enablePpn}
               disabled={saving || !canManageModules}
               onChange={(e) => applyUpdate({ enablePpn: e.target.checked })}
-              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-700"
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#1434cb] focus:ring-[#1434cb]"
             />
             <div className="min-w-0">
               <span className="block text-sm font-semibold text-slate-900">
@@ -207,7 +207,7 @@ export function TaxModuleView({
               checked={taxModule.enablePph23}
               disabled={saving || !canManageModules}
               onChange={(e) => applyUpdate({ enablePph23: e.target.checked })}
-              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-700"
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#1434cb] focus:ring-[#1434cb]"
             />
             <div className="min-w-0">
               <span className="block text-sm font-semibold text-slate-900">
@@ -226,7 +226,7 @@ export function TaxModuleView({
               checked={taxModule.enablePph21}
               disabled={saving || !canManageModules}
               onChange={(e) => applyUpdate({ enablePph21: e.target.checked })}
-              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-700"
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#1434cb] focus:ring-[#1434cb]"
             />
             <div className="min-w-0">
               <span className="block text-sm font-semibold text-slate-900">

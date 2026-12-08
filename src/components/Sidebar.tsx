@@ -213,12 +213,12 @@ export function Sidebar({
   const sidebarBody = (
     <div className="flex h-full flex-col justify-between bg-white border-r border-slate-200">
       <div className="flex flex-col min-h-0 flex-1">
-        <div className="flex items-center justify-between px-5 h-16 shrink-0 border-b border-slate-200">
+        <div className="flex items-center justify-between px-5 h-16 shrink-0 border-b border-black/10 visa-gold-rule bg-[#1434cb] text-white">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-700 text-white font-semibold text-sm">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] bg-white text-[#1434cb] font-bold text-sm">
               {companyName.trim().charAt(0).toUpperCase() || 'K'}
             </div>
-            <span className="font-display text-base font-bold tracking-tight text-slate-900 truncate">
+            <span className="font-display text-base font-bold tracking-tight text-white truncate">
               {companyName}
             </span>
           </div>
@@ -226,7 +226,7 @@ export function Sidebar({
             type="button"
             onClick={onCloseMobile}
             aria-label="Tutup menu navigasi"
-            className="lg:hidden p-2 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100"
+            className="lg:hidden p-2 rounded-[6px] text-white/80 hover:text-white hover:bg-white/10"
           >
             <X className="h-5 w-5" />
           </button>
@@ -259,16 +259,16 @@ export function Sidebar({
                         onCloseMobile();
                       }}
                       aria-current={isActive ? 'page' : undefined}
-                      className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors duration-75 whitespace-nowrap ${
+                      className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-[6px] text-sm font-medium transition-colors duration-75 whitespace-nowrap border-l-[3px] ${
                         isActive
-                          ? 'bg-emerald-50 text-emerald-800'
-                          : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                          ? 'border-[#1434cb] bg-[#f6f9ff] text-[#1434cb] font-semibold'
+                          : 'border-transparent text-[#4a4a4a] hover:bg-[#f0f0f0] hover:text-black'
                       }`}
                     >
                       <span className="flex items-center gap-2.5 truncate">
                         <Icon
                           className={`h-4 w-4 shrink-0 ${
-                            isActive ? 'text-emerald-700' : 'text-slate-400'
+                            isActive ? 'text-[#1434cb]' : 'text-[#5c5c5c]'
                           }`}
                         />
                         <span className="truncate">{item.label}</span>
@@ -300,8 +300,8 @@ export function Sidebar({
                         <span
                           className={`font-mono text-[11px] ${
                             activeModuleCount > 0
-                              ? 'font-semibold text-emerald-700'
-                              : 'text-slate-400'
+                              ? 'font-semibold text-[#1434cb]'
+                              : 'text-[#5c5c5c]'
                           }`}
                         >
                           {activeModuleCount}/5
@@ -323,10 +323,10 @@ export function Sidebar({
               <p className="text-xs font-bold text-slate-900 truncate">
                 {currentUser.name}
               </p>
-              <p className="text-[11px] text-emerald-700 font-semibold truncate">
+              <p className="text-[11px] text-[#1434cb] font-semibold truncate">
                 {currentRole.name}
               </p>
-              <p className="text-[10px] text-slate-400 truncate font-mono">
+              <p className="text-[10px] text-[#5c5c5c] truncate font-mono">
                 {currentUser.email}
               </p>
             </div>
@@ -336,11 +336,11 @@ export function Sidebar({
               disabled={isRefreshingSession}
               title="Perbarui Refresh Token"
               aria-label="Perbarui Refresh Token"
-              className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-emerald-700 disabled:opacity-50"
+              className="p-1.5 rounded-[6px] text-[#4a4a4a] hover:bg-[#f0f0f0] hover:text-[#1434cb] disabled:opacity-50"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 ${
-                  isRefreshingSession ? 'animate-spin text-emerald-700' : ''
+                  isRefreshingSession ? 'animate-spin text-[#1434cb]' : ''
                 }`}
               />
             </button>

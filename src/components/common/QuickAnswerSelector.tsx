@@ -37,7 +37,7 @@ export function QuickAnswerSelector({
   const checkboxAccentClass =
     variant === 'reject'
       ? 'text-rose-700 focus:ring-rose-600'
-      : 'text-emerald-700 focus:ring-emerald-700';
+      : 'text-[#1434cb] focus:ring-[#1434cb]';
 
   return (
     <fieldset className="space-y-2.5">
@@ -105,7 +105,7 @@ export function QuickAnswerSelector({
             value={otherText}
             onChange={(e) => onOtherTextChange(e.target.value)}
             placeholder={otherPlaceholder}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#1434cb] focus:outline-none"
           />
         </div>
       )}

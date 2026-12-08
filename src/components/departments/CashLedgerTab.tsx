@@ -55,7 +55,7 @@ export function CashLedgerTab({
               id="ledger-dept-select"
               value={ledgerDeptId}
               onChange={(e) => onLedgerDeptIdChange(e.target.value)}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-emerald-700 focus:outline-none"
+              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#1434cb] focus:outline-none"
             >
               <option value="all">Semua Divisi (Konsolidasi)</option>
               {departments.map((d) => (
@@ -77,7 +77,7 @@ export function CashLedgerTab({
               id="ledger-month-select"
               value={ledgerMonth}
               onChange={(e) => onLedgerMonthChange(e.target.value)}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-emerald-700 focus:outline-none"
+              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#1434cb] focus:outline-none"
             >
               <option value="all">Semua Periode Tercatat</option>
               {ledgerMonths.map((m) => (
@@ -93,7 +93,7 @@ export function CashLedgerTab({
           <button
             type="button"
             onClick={onDownloadCsv}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#1434cb] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#173be8] whitespace-nowrap shrink-0"
           >
             <Download className="h-3.5 w-3.5" />
             <span>Unduh CSV Mutasi</span>

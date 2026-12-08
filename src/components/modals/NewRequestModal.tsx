@@ -416,7 +416,7 @@ export function NewRequestModal({
                 value={employeeId}
                 onChange={(e) => handleEmployeeChange(e.target.value)}
                 required
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1434cb] focus:outline-none"
               >
                 {activeEmployees.length === 0 ? (
                   <option value="">Belum ada karyawan aktif</option>
@@ -449,7 +449,7 @@ export function NewRequestModal({
                 value={departmentId}
                 onChange={(e) => setDepartmentId(e.target.value)}
                 required
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1434cb] focus:outline-none"
               >
                 {activeMetrics.map((m) => (
                   <option key={m.department.id} value={m.department.id}>
@@ -479,7 +479,7 @@ export function NewRequestModal({
                 onClick={handleToggleSplitMode}
                 className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
                   splitMode
-                    ? 'border-emerald-700 bg-emerald-50 text-emerald-800'
+                    ? 'border-[#1434cb] bg-[#f6f9ff] text-[#1434cb]'
                     : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
                 }`}
               >
@@ -505,7 +505,7 @@ export function NewRequestModal({
                     id="req-category"
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1434cb] focus:outline-none"
                   >
                     {activeCategories.map((c) => (
                       <option key={c.id} value={c.name}>
@@ -531,7 +531,7 @@ export function NewRequestModal({
                     }
                     placeholder="500.000"
                     required
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono tabular-nums text-slate-900 focus:border-emerald-700 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono tabular-nums text-slate-900 focus:border-[#1434cb] focus:outline-none"
                   />
                 </div>
               </div>
@@ -554,7 +554,7 @@ export function NewRequestModal({
                         }
                         placeholder={`Item ${idx + 1} (mis. Susu / ATK)`}
                         required
-                        className="sm:col-span-5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-emerald-700 focus:outline-none"
+                        className="sm:col-span-5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#1434cb] focus:outline-none"
                       />
                       <select
                         aria-label={`Kategori item ${idx + 1}`}
@@ -562,7 +562,7 @@ export function NewRequestModal({
                         onChange={(e) =>
                           updateSplitRow(row.key, { category: e.target.value })
                         }
-                        className="sm:col-span-4 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-emerald-700 focus:outline-none"
+                        className="sm:col-span-4 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#1434cb] focus:outline-none"
                       >
                         {activeCategories.map((c) => (
                           <option key={c.id} value={c.name}>
@@ -583,7 +583,7 @@ export function NewRequestModal({
                           }
                           placeholder="150.000"
                           required
-                          className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono tabular-nums text-slate-900 focus:border-emerald-700 focus:outline-none"
+                          className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono tabular-nums text-slate-900 focus:border-[#1434cb] focus:outline-none"
                         />
                         {splitRows.length > 1 && (
                           <button
@@ -605,7 +605,7 @@ export function NewRequestModal({
                     type="button"
                     onClick={addSplitRow}
                     disabled={splitRows.length >= MAX_LINE_ITEMS_PER_REQUEST}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:text-emerald-800 disabled:opacity-40"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#1434cb] hover:text-[#173be8] disabled:opacity-40"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     <span>Tambah Baris Item</span>
@@ -637,7 +637,7 @@ export function NewRequestModal({
                   id="req-tax-type"
                   value={taxType}
                   onChange={(e) => setTaxType(e.target.value as TaxSchemeId)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1434cb] focus:outline-none"
                 >
                   {allowedTaxSchemes.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -697,7 +697,7 @@ export function NewRequestModal({
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Contoh: Pembelian bahan baku / perlengkapan operasional"
                 required
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#1434cb] focus:outline-none"
               />
             </div>
 
@@ -723,7 +723,7 @@ export function NewRequestModal({
                     setCategory(found.categoryDefault);
                   }
                 }}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1434cb] focus:outline-none"
               >
                 <option value="">— Tanpa vendor / toko umum —</option>
                 {activeVendors.map((v) => (
@@ -755,7 +755,7 @@ export function NewRequestModal({
                   id="req-vehicle"
                   value={vehicleId}
                   onChange={(e) => setVehicleId(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1434cb] focus:outline-none"
                 >
                   <option value="">Tidak terkait unit (Umum)</option>
                   {activeVehicles.map((v) => (
@@ -782,7 +782,7 @@ export function NewRequestModal({
                 }
                 onBlur={() => setReceiptRef(normalizeRefCode(receiptRef))}
                 placeholder="INV-2026-..."
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono uppercase text-slate-900 focus:border-emerald-700 focus:outline-none"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono uppercase text-slate-900 focus:border-[#1434cb] focus:outline-none"
               />
             </div>
           </div>
@@ -815,7 +815,7 @@ export function NewRequestModal({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Rute pengiriman, nomor polisi truk, atau keterangan lainnya"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#1434cb] focus:outline-none"
             />
           </div>
 
@@ -862,7 +862,7 @@ export function NewRequestModal({
             <button
               type="submit"
               disabled={submitting || uploadingImage}
-              className="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+              className="rounded-lg bg-[#1434cb] px-4 py-2 text-xs font-semibold text-white hover:bg-[#173be8] disabled:opacity-50"
             >
               {submitting ? 'Mengirim...' : 'Kirim ke Direktur'}
             </button>

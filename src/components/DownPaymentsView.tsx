@@ -303,7 +303,7 @@ export function DownPaymentsView({
             type="button"
             onClick={() => setCreateOpen(true)}
             disabled={Boolean(lockedCurrentMonth)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#1434cb] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#173be8] disabled:opacity-50 whitespace-nowrap shrink-0"
           >
             <Plus className="h-4 w-4" />
             <span>Ajukan Kasbon</span>
@@ -460,7 +460,7 @@ export function DownPaymentsView({
                                   setDecisionTarget({ dp, decision: 'approve' })
                                 }
                                 aria-label={`Setujui ${dp.dpNumber}`}
-                                className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
+                                className="inline-flex items-center gap-1 rounded-lg bg-[#1434cb] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#173be8]"
                               >
                                 <CheckCircle2 className="h-3.5 w-3.5" />
                                 <span>Setujui</span>
@@ -482,7 +482,7 @@ export function DownPaymentsView({
                               type="button"
                               onClick={() => setSettleTarget(dp)}
                               aria-label={`Realisasi Struk ${dp.dpNumber}`}
-                              className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
+                              className="inline-flex items-center gap-1 rounded-lg bg-[#1434cb] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#173be8]"
                             >
                               <Receipt className="h-3.5 w-3.5" />
                               <span>Realisasi Struk</span>

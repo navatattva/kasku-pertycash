@@ -250,7 +250,7 @@ export function MasterDataView({
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari kode, nama, atau unit..."
               aria-label="Cari data master"
-              className="w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20"
+              className="w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#1434cb] focus:outline-none focus:ring-2 focus:ring-[#1434cb]/20"
             />
           </div>
 
@@ -258,7 +258,7 @@ export function MasterDataView({
             <button
               type="button"
               onClick={handleOpenCreate}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800 whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1434cb] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#173be8] whitespace-nowrap shrink-0"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>{addLabel[subTab]}</span>

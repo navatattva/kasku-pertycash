@@ -126,7 +126,7 @@ export function ApprovalsView({
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari nomor, keperluan, pemohon..."
               aria-label="Cari pengajuan petty cash"
-              className="w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20"
+              className="w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#1434cb] focus:outline-none focus:ring-2 focus:ring-[#1434cb]/20"
             />
           </div>
 
@@ -134,7 +134,7 @@ export function ApprovalsView({
             value={deptFilter}
             onChange={(e) => setDeptFilter(e.target.value)}
             aria-label="Filter divisi"
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:border-emerald-700 focus:outline-none"
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:border-[#1434cb] focus:outline-none"
           >
             <option value="all">Semua Divisi</option>
             {departments.map((d) => (
@@ -177,7 +177,7 @@ export function ApprovalsView({
             <button
               type="button"
               onClick={onOpenNewRequest}
-              className="mt-4 inline-flex items-center rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
+              className="mt-4 inline-flex items-center rounded-lg bg-[#1434cb] px-4 py-2 text-xs font-semibold text-white hover:bg-[#173be8]"
             >
               Ajukan Petty Cash Baru
             </button>
@@ -279,7 +279,7 @@ export function ApprovalsView({
                           type="button"
                           onClick={() => onPreviewReceipt(req)}
                           aria-label={`Lihat Nota ${req.requestNumber}`}
-                          className="inline-flex items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-1.5 text-left hover:border-emerald-700/40 hover:bg-emerald-50/40 transition-colors"
+                          className="inline-flex items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-1.5 text-left hover:border-[#1434cb]/40 hover:bg-[#f6f9ff] transition-colors"
                         >
                           <SecureReceiptImage
                             src={req.receiptImageUrl}
@@ -438,7 +438,7 @@ export function ApprovalsView({
                             type="button"
                             onClick={() => onDecision(req, 'approve')}
                             aria-label={`Setujui pengajuan ${req.requestNumber}`}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800 whitespace-nowrap"
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#1434cb] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#173be8] whitespace-nowrap"
                           >
                             <CheckCircle2 className="h-3.5 w-3.5" />
                             <span>Setujui & Cairkan</span>

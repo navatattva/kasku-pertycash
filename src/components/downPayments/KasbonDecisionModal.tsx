@@ -180,7 +180,7 @@ export function KasbonDecisionModal({
               disabled={submitting}
               className={`rounded-lg px-4 py-2 text-xs font-semibold text-white disabled:opacity-50 ${
                 isApprove
-                  ? 'bg-emerald-700 hover:bg-emerald-800'
+                  ? 'bg-[#1434cb] hover:bg-[#173be8]'
                   : 'bg-rose-700 hover:bg-rose-800'
               }`}
             >

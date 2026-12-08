@@ -303,7 +303,7 @@ export function RbacManagementView({
             }}
             className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
               subTab === 'roles'
-                ? 'bg-emerald-700 text-white'
+                ? 'bg-[#1434cb] text-white'
                 : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
             }`}
           >
@@ -318,7 +318,7 @@ export function RbacManagementView({
             }}
             className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
               subTab === 'users'
-                ? 'bg-emerald-700 text-white'
+                ? 'bg-[#1434cb] text-white'
                 : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
             }`}
           >
@@ -335,7 +335,7 @@ export function RbacManagementView({
             }}
             className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
               subTab === 'security'
-                ? 'bg-emerald-700 text-white'
+                ? 'bg-[#1434cb] text-white'
                 : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
             }`}
           >
@@ -365,7 +365,7 @@ export function RbacManagementView({
                 <button
                   type="button"
                   onClick={startCreateNewRole}
-                  className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#1434cb] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#173be8]"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>Role Baru</span>
@@ -384,7 +384,7 @@ export function RbacManagementView({
                     key={role.id}
                     className={`rounded-xl border p-3.5 transition-colors ${
                       active
-                        ? 'border-emerald-600 bg-emerald-50/70'
+                        ? 'border-[#1434cb] bg-emerald-50/70'
                         : 'border-slate-200 bg-white hover:border-slate-300'
                     }`}
                   >
@@ -451,7 +451,7 @@ export function RbacManagementView({
                 <button
                   type="submit"
                   disabled={savingRole}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#1434cb] px-4 py-2 text-xs font-semibold text-white hover:bg-[#173be8] disabled:opacity-60"
                 >
                   <Save className="h-3.5 w-3.5" />
                   <span>
@@ -548,7 +548,7 @@ export function RbacManagementView({
                               checked={checked}
                               disabled={!canManageRoles || locked}
                               onChange={() => togglePermission(item.key)}
-                              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-700"
+                              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#1434cb] focus:ring-[#1434cb]"
                             />
                             <div className="flex-1 min-w-0">
                               <div className="flex flex-wrap items-center gap-2">
@@ -642,7 +642,7 @@ export function RbacManagementView({
                   <button
                     type="submit"
                     disabled={creatingUser}
-                    className="rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800 whitespace-nowrap"
+                    className="rounded-lg bg-[#1434cb] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#173be8] whitespace-nowrap"
                   >
                     {creatingUser ? '...' : 'Tambah'}
                   </button>
@@ -743,7 +743,7 @@ export function RbacManagementView({
                               }}
                               className={`text-xs font-semibold ${
                                 u.active
-                                  ? 'text-emerald-700 hover:text-emerald-900'
+                                  ? 'text-[#1434cb] hover:text-[#0f2595]'
                                   : 'text-rose-700 hover:text-rose-900'
                               }`}
                             >
@@ -846,7 +846,7 @@ export function RbacManagementView({
               <button
                 type="submit"
                 disabled={savingPolicy}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#1434cb] px-4 py-2 text-xs font-semibold text-white hover:bg-[#173be8] disabled:opacity-60"
               >
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 <span>

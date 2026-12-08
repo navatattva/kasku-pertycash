@@ -315,7 +315,7 @@ export function ActivityLogView({
               <button
                 type="button"
                 onClick={handleExportCsv}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800 whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#1434cb] px-3 py-2 text-xs font-semibold text-white hover:bg-[#173be8] whitespace-nowrap"
               >
                 <Download className="h-3.5 w-3.5" />
                 <span>Ekspor CSV Audit</span>
@@ -410,7 +410,7 @@ export function ActivityLogView({
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari no. ref, pelaku, hash..."
               aria-label="Cari log aktivitas audit"
-              className="w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20"
+              className="w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#1434cb] focus:outline-none focus:ring-2 focus:ring-[#1434cb]/20"
             />
           </div>
 
@@ -418,7 +418,7 @@ export function ActivityLogView({
             value={entityFilter}
             onChange={(e) => setEntityFilter(e.target.value as EntityFilter)}
             aria-label="Filter jenis dokumen audit"
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:border-emerald-700 focus:outline-none"
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:border-[#1434cb] focus:outline-none"
           >
             <option value="all">Semua Sumber Aktivitas</option>
             <option value="petty_cash_request">Petty Cash</option>

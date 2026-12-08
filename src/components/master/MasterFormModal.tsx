@@ -344,7 +344,7 @@ export function MasterFormModal({
                     onChange={(e) => setDeptCode(normalizeCode(e.target.value))}
                     placeholder="EXP"
                     required
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono uppercase text-slate-900 focus:border-emerald-700 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono uppercase text-slate-900 focus:border-[#1434cb] focus:outline-none"
                   />
                 </div>
                 <div className="col-span-2">
@@ -361,7 +361,7 @@ export function MasterFormModal({
                     onChange={(e) => setDeptName(e.target.value)}
                     placeholder="Contoh: Pengiriman Ekspres"
                     required
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#1434cb] focus:outline-none"
                   />
                 </div>
               </div>
@@ -381,7 +381,7 @@ export function MasterFormModal({
                   onBlur={() => setDeptPic(normalizePersonName(deptPic))}
                   placeholder="Contoh: Hendra Wijaya"
                   required
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#1434cb] focus:outline-none"
                 />
               </div>
 
@@ -402,7 +402,7 @@ export function MasterFormModal({
                       setDeptBudgetStr(formatNumberInput(e.target.value))
                     }
                     required
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono tabular-nums text-slate-900 focus:border-emerald-700 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono tabular-nums text-slate-900 focus:border-[#1434cb] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -421,7 +421,7 @@ export function MasterFormModal({
                       setDeptThresholdStr(formatNumberInput(e.target.value))
                     }
                     required
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono tabular-nums text-slate-900 focus:border-emerald-700 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono tabular-nums text-slate-900 focus:border-[#1434cb] focus:outline-none"
                   />
                 </div>
               </div>
@@ -439,7 +439,7 @@ export function MasterFormModal({
                   value={deptCashCoaCode}
                   onChange={(e) => setDeptCashCoaCode(e.target.value)}
                   placeholder="Default: 1-10101"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono text-slate-900 focus:border-emerald-700 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono text-slate-900 focus:border-[#1434cb] focus:outline-none"
                 />
               </div>
 
@@ -462,7 +462,7 @@ export function MasterFormModal({
                       )
                     }
                     required
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono tabular-nums text-slate-900 focus:border-emerald-700 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono tabular-nums text-slate-900 focus:border-[#1434cb] focus:outline-none"
                   />
                 </div>
               )}
@@ -486,7 +486,7 @@ export function MasterFormModal({
                     onChange={(e) => setEmpCode(normalizeCode(e.target.value))}
                     placeholder="KRY-007"
                     required
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono uppercase text-slate-900 focus:border-emerald-700 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono uppercase text-slate-900 focus:border-[#1434cb] focus:outline-none"
                   />
                 </div>
                 <div className="col-span-2">
@@ -504,7 +504,7 @@ export function MasterFormModal({
                     onBlur={() => setEmpName(normalizePersonName(empName))}
                     placeholder="Contoh: Rahmat Hidayat"
                     required
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#1434cb] focus:outline-none"
                   />
                 </div>
               </div>
@@ -523,7 +523,7 @@ export function MasterFormModal({
                   onChange={(e) => setEmpRoleTitle(e.target.value)}
                   placeholder="Contoh: Driver Trailer 40ft"
                   required
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#1434cb] focus:outline-none"
                 />
               </div>
 
@@ -538,7 +538,7 @@ export function MasterFormModal({
                   id="m-emp-dept"
                   value={empDeptId}
                   onChange={(e) => setEmpDeptId(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1434cb] focus:outline-none"
                 >
                   {departments.map((d) => (
                     <option key={d.id} value={d.id}>
@@ -566,7 +566,7 @@ export function MasterFormModal({
                   onChange={(e) => setCatCode(normalizeCode(e.target.value))}
                   placeholder="KAT-PKT"
                   required
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono uppercase text-slate-900 focus:border-emerald-700 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono uppercase text-slate-900 focus:border-[#1434cb] focus:outline-none"
                 />
               </div>
 
@@ -584,7 +584,7 @@ export function MasterFormModal({
                   onChange={(e) => setCatName(e.target.value)}
                   placeholder="Contoh: Bahan Baku / ATK / Transportasi"
                   required
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#1434cb] focus:outline-none"
                 />
               </div>
 
@@ -602,7 +602,7 @@ export function MasterFormModal({
                     value={catCoaCode}
                     onChange={(e) => setCatCoaCode(e.target.value)}
                     placeholder="Contoh: 5-10101 / 6-10200"
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono text-slate-900 focus:border-emerald-700 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono text-slate-900 focus:border-[#1434cb] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -618,7 +618,7 @@ export function MasterFormModal({
                     value={catCoaName}
                     onChange={(e) => setCatCoaName(e.target.value)}
                     placeholder="Default: Beban [Kategori]"
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#1434cb] focus:outline-none"
                   />
                 </div>
               </div>
@@ -628,7 +628,7 @@ export function MasterFormModal({
                   type="checkbox"
                   checked={catRequiresVehicle}
                   onChange={(e) => setCatRequiresVehicle(e.target.checked)}
-                  className="h-4 w-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-700"
+                  className="h-4 w-4 rounded border-slate-300 text-[#1434cb] focus:ring-[#1434cb]"
                 />
                 <span>
                   Terkait unit armada (tampilkan saran No. Polisi saat
@@ -655,7 +655,7 @@ export function MasterFormModal({
                     onChange={(e) => setVndCode(normalizeCode(e.target.value))}
                     placeholder="VND-004"
                     required
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono uppercase text-slate-900 focus:border-emerald-700 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono uppercase text-slate-900 focus:border-[#1434cb] focus:outline-none"
                   />
                 </div>
                 <div className="sm:col-span-2">
@@ -672,7 +672,7 @@ export function MasterFormModal({
                     onChange={(e) => setVndName(e.target.value)}
                     placeholder="Contoh: CV Sumber Kopi Nusantara"
                     required
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#1434cb] focus:outline-none"
                   />
                 </div>
               </div>
@@ -689,7 +689,7 @@ export function MasterFormModal({
                     id="m-vnd-cat"
                     value={vndCategoryDefault}
                     onChange={(e) => setVndCategoryDefault(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1434cb] focus:outline-none"
                   >
                     <option value="">— Bebas / Tidak dikunci —</option>
                     {categories
@@ -714,7 +714,7 @@ export function MasterFormModal({
                     value={vndContact}
                     onChange={(e) => setVndContact(e.target.value)}
                     placeholder="Contoh: Pak Agus"
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#1434cb] focus:outline-none"
                   />
                 </div>
               </div>
@@ -733,7 +733,7 @@ export function MasterFormModal({
                     value={vndPhone}
                     onChange={(e) => setVndPhone(e.target.value)}
                     placeholder="0812-3456-7890"
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#1434cb] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -749,7 +749,7 @@ export function MasterFormModal({
                     value={vndEmail}
                     onChange={(e) => setVndEmail(e.target.value)}
                     placeholder="billing@supplier.id"
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#1434cb] focus:outline-none"
                   />
                 </div>
               </div>
@@ -768,7 +768,7 @@ export function MasterFormModal({
                     value={vndBankName}
                     onChange={(e) => setVndBankName(e.target.value)}
                     placeholder="BCA / Mandiri"
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#1434cb] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -784,7 +784,7 @@ export function MasterFormModal({
                     value={vndBankAccount}
                     onChange={(e) => setVndBankAccount(e.target.value)}
                     placeholder="1234567890"
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono text-slate-900 focus:border-emerald-700 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono text-slate-900 focus:border-[#1434cb] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -800,7 +800,7 @@ export function MasterFormModal({
                     value={vndNpwp}
                     onChange={(e) => setVndNpwp(e.target.value)}
                     placeholder="01.234.567.8-901.000"
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono text-slate-900 focus:border-emerald-700 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono text-slate-900 focus:border-[#1434cb] focus:outline-none"
                   />
                 </div>
               </div>
@@ -818,7 +818,7 @@ export function MasterFormModal({
                   value={vndAddress}
                   onChange={(e) => setVndAddress(e.target.value)}
                   placeholder="Jl. Raya Industri No. 12, Jakarta"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#1434cb] focus:outline-none"
                 />
               </div>
 
@@ -835,7 +835,7 @@ export function MasterFormModal({
                   value={vndNotes}
                   onChange={(e) => setVndNotes(e.target.value)}
                   placeholder="Info termin, jam kirim, atau produk utama"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#1434cb] focus:outline-none"
                 />
               </div>
             </>
@@ -858,7 +858,7 @@ export function MasterFormModal({
                   onBlur={() => setVehPlate(normalizePlateNumber(vehPlate))}
                   placeholder="B 9912 KRG"
                   required
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono uppercase text-slate-900 focus:border-emerald-700 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono uppercase text-slate-900 focus:border-[#1434cb] focus:outline-none"
                 />
               </div>
 
@@ -876,7 +876,7 @@ export function MasterFormModal({
                   onChange={(e) => setVehType(e.target.value)}
                   placeholder="Contoh: Wingbox Tronton"
                   required
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#1434cb] focus:outline-none"
                 />
               </div>
 
@@ -891,7 +891,7 @@ export function MasterFormModal({
                   id="m-veh-dept"
                   value={vehDeptId}
                   onChange={(e) => setVehDeptId(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1434cb] focus:outline-none"
                 >
                   {departments.map((d) => (
                     <option key={d.id} value={d.id}>
@@ -920,7 +920,7 @@ export function MasterFormModal({
             <button
               type="submit"
               disabled={saving}
-              className="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+              className="rounded-lg bg-[#1434cb] px-4 py-2 text-xs font-semibold text-white hover:bg-[#173be8] disabled:opacity-50"
             >
               {saving ? 'Menyimpan...' : 'Simpan Data'}
             </button>

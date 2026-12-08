@@ -300,7 +300,7 @@ export function ClosingView({
                     value={closingDate}
                     onChange={(e) => setClosingDate(e.target.value)}
                     required
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono text-slate-900 focus:border-emerald-700 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono text-slate-900 focus:border-[#1434cb] focus:outline-none"
                   />
                 </div>
 
@@ -315,7 +315,7 @@ export function ClosingView({
                     id="closing-dept"
                     value={selectedDeptId}
                     onChange={(e) => setSelectedDeptId(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-emerald-700 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#1434cb] focus:outline-none"
                   >
                     {activeDepts.map((d) => (
                       <option key={d.id} value={d.id}>
@@ -422,7 +422,7 @@ export function ClosingView({
                   value={closingNote}
                   onChange={(e) => setClosingNote(e.target.value)}
                   placeholder="Contoh: Saldo brankas sesuai dengan mutasi harian"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-emerald-700 focus:outline-none disabled:bg-slate-100"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-[#1434cb] focus:outline-none disabled:bg-slate-100"
                 />
               </div>
 
@@ -443,7 +443,7 @@ export function ClosingView({
                 <button
                   type="submit"
                   disabled={submittingDaily || Boolean(dateLockedPeriod)}
-                  className="w-full rounded-lg bg-emerald-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+                  className="w-full rounded-lg bg-[#1434cb] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#173be8] disabled:opacity-50"
                 >
                   {submittingDaily
                     ? 'Menyimpan...'
@@ -700,7 +700,7 @@ export function ClosingView({
                             })
                           }
                           aria-label={`Tutup Buku Periode ${row.monthKey}`}
-                          className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#1434cb] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#173be8]"
                         >
                           <Lock className="h-3.5 w-3.5" />
                           <span>Tutup Buku Periode</span>
@@ -842,7 +842,7 @@ export function ClosingView({
                           value={lockNote}
                           onChange={(e) => setLockNote(e.target.value)}
                           placeholder="Contoh: Sudah dicek dan sesuai rekening koran"
-                          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#1434cb] focus:outline-none"
                         />
                       </div>
                     </>
@@ -910,7 +910,7 @@ export function ClosingView({
                     <button
                       type="submit"
                       disabled={submittingLock}
-                      className="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+                      className="rounded-lg bg-[#1434cb] px-4 py-2 text-xs font-semibold text-white hover:bg-[#173be8] disabled:opacity-50"
                     >
                       {submittingLock
                         ? 'Memproses...'
@@ -963,7 +963,7 @@ export function ClosingView({
                                   closeLockModal();
                                   onNavigateTab?.('approvals');
                                 }}
-                                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-emerald-800"
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-[#1434cb] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#173be8]"
                               >
                                 <span>
                                   Proses di Approval Direktur (
@@ -1036,7 +1036,7 @@ export function ClosingView({
                                         closeLockModal();
                                         onNavigateTab?.('approvals');
                                       }}
-                                      className="text-[11px] font-semibold text-emerald-700 hover:text-emerald-900 underline underline-offset-2"
+                                      className="text-[11px] font-semibold text-[#1434cb] hover:text-[#0f2595] underline underline-offset-2"
                                     >
                                       Buka
                                     </button>
@@ -1082,7 +1082,7 @@ export function ClosingView({
                                         closeLockModal();
                                         onNavigateTab?.('down-payments');
                                       }}
-                                      className="text-[11px] font-semibold text-emerald-700 hover:text-emerald-900 underline underline-offset-2"
+                                      className="text-[11px] font-semibold text-[#1434cb] hover:text-[#0f2595] underline underline-offset-2"
                                     >
                                       Buka
                                     </button>

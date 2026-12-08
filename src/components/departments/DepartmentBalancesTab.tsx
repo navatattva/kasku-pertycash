@@ -118,7 +118,7 @@ export function DepartmentBalancesTab({
                             type="button"
                             onClick={() => onOpenTopUp(d)}
                             aria-label={`Top-Up Saldo ${d.name}`}
-                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800 whitespace-nowrap"
+                            className="inline-flex items-center gap-1 rounded-lg bg-[#1434cb] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#173be8] whitespace-nowrap"
                           >
                             <Plus className="h-3.5 w-3.5" />
                             <span>Top-Up</span>

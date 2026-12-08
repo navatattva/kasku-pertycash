@@ -1,23 +1,119 @@
-@import "@visa/nova-styles/styles.css";
-@import "@visa/nova-styles/themes/visa/index.css";
+@import "@visa/nova-styles/styles.css" layer(base);
+@import "@visa/nova-styles/themes/visa/index.css" layer(base);
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  /* Visa Nova 1.6.5 typography (system/Open Sans fallback, 14px theme root equivalents) */
+  --font-display: "Open Sans", Arial, ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Open Sans", Arial, ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Exact Visa Nova 1.6.5 scale anchored to 14px root so utilities remain crisp & legible */
+  --text-xs: 0.8571428571rem; /* 12px = body-3 */
+  --text-xs--line-height: 1.2857142857rem;
+  --text-sm: 1rem; /* 14px = body-2 */
+  --text-sm--line-height: 1.5rem;
+  --text-base: 1.1428571429rem; /* 16px = body-1 */
+  --text-base--line-height: 1.7142857143rem;
+  --text-lg: 1.2857142857rem; /* 18px = headline-4 */
+  --text-lg--line-height: 1.7142857143rem;
+  --text-xl: 1.4285714286rem; /* 20px = headline-3 */
+  --text-xl--line-height: 1.8571428571rem;
+  --text-2xl: 1.7857142857rem; /* 25px = headline-2 */
+  --text-2xl--line-height: 2.3571428571rem;
+  --text-3xl: 2.2857142857rem; /* 32px = headline-1 */
+  --text-3xl--line-height: 3rem;
+
+  /* Visa Nova 1.6.5 default/light palette tokens */
+  --color-visa-active: #1434cb;
+  --color-visa-hover: #173be8;
+  --color-visa-pressed: #0f2595;
+  --color-visa-accent: #fcc015;
+  --color-visa-surface-1: #ffffff;
+  --color-visa-surface-2: #f5f5f5;
+  --color-visa-surface-3: #f0f0f0;
+  --color-visa-tint: #f6f9ff;
+  --color-visa-text: #000000;
+  --color-visa-text-subtle: #4a4a4a;
+
+  /* Visa Nova 1.6.5 architectural 6px radius */
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-xl: 6px;
+  --radius-2xl: 6px;
+
+  /* Align Tailwind slate backgrounds & borders to clean neutral Visa surfaces */
+  --color-slate-50: #f5f5f5;
+  --color-slate-100: #f0f0f0;
+  --color-slate-200: #e5e5e5;
+  --color-slate-300: #d1d1d1;
+  --color-slate-500: #5c5c5c;
+  --color-slate-600: #4a4a4a;
+  --color-slate-700: #2b2b2b;
+  --color-slate-800: #1a1a1a;
+  --color-slate-900: #000000;
 }
 
 @layer base {
+  html {
+    --theme-font-size: 14px;
+    --theme-border-radius: 6px;
+    font-size: 14px;
+    font-family: var(--font-sans);
+  }
+
   body {
     font-family: var(--font-sans);
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: var(--palette-default-surface-2, #f5f5f5);
+    color: var(--palette-default-text, #000000);
+    line-height: 1.5;
   }
 
   h1, h2, h3, h4 {
     font-family: var(--font-display);
   }
+
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  button:focus-visible,
+  a:focus-visible {
+    outline: 2px solid #1434cb;
+    outline-offset: 2px;
+  }
+}
+
+/* Visa Nova native radio option card pattern (from DESIGN-visa.md) */
+.visa-radio-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid rgba(0, 0, 0, 0.16);
+  border-radius: 6px;
+  background-color: #ffffff;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.visa-radio-option:hover {
+  border-color: #1434cb;
+}
+
+.visa-radio-option:has(input:checked) {
+  border: 2px solid #1434cb;
+  padding: 13px 15px;
+  background-color: #f6f9ff;
+}
+
+.visa-radio-option .v-radio {
+  flex-shrink: 0;
+  margin-top: 2px;
+  accent-color: #1434cb;
+}
+
+.visa-gold-rule {
+  border-bottom: 3px solid #fcc015;
 }
 
 .tabular-nums {
