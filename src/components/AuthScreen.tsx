@@ -45,7 +45,7 @@ interface AuthScreenProps {
 const VALUE_POINTS = [
   'Approval kas kecil & kasbon real-time dengan kontrol saldo per unit',
   'Guard Anti-Fraud otomatis: blokir nota ganda, pecah nota & self-approval',
-  'Export jurnal siap pakai (Accurate, Jurnal.id, Umum) & audit trail SHA-256',
+  'Export jurnal siap impor (Accurate, Jurnal.id, Odoo, ERPNext, SAP B1, NetSuite, Xero) & audit trail SHA-256',
 ] as const;
 
 export function AuthScreen({

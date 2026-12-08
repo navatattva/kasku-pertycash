@@ -135,7 +135,7 @@ export const SAAS_PLANS: readonly PlanDefinition[] = [
     highlights: [
       'Maks. 15 user aktif & 5 divisi/cabang',
       '600 transaksi per bulan · Vendor & Rutin unlimited',
-      'Mapping COA & Export Jurnal (Accurate, Jurnal.id, Umum)',
+      'Export Jurnal (Accurate, Jurnal.id, Odoo, ERPNext, SAP B1, NetSuite, Xero)',
       'Fraud Guard (anti-duplikat struk & batas klaim)',
       'Tracking aset/armada & custom role RBAC',
     ],

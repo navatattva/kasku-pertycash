@@ -4,6 +4,7 @@ import {
   Image as ImageIcon,
   Lock,
   Printer,
+  Search,
   TrendingDown,
   TrendingUp,
   Truck,
@@ -24,6 +25,7 @@ import {
   formatShortDate,
 } from '../utils/formatters.ts';
 import {
+  ACCOUNTING_JOURNAL_FORMATS,
   buildAccountingJournalEntries,
   generateAccountingJournalCsv,
   generateMonthlyReport,
@@ -38,6 +40,7 @@ import type {
   MasterCategory,
   MasterVendor,
 } from '../types/pettycash.ts';
+import { TablePagination } from './ui/TablePagination.tsx';
 
 interface ReportsViewProps {
   departments: Department[];
@@ -98,6 +101,12 @@ export function ReportsView({
   const [journalFormat, setJournalFormat] =
     useState<AccountingJournalFormat>('standard');
   const [showJournalPreview, setShowJournalPreview] = useState(false);
+  const [journalPage, setJournalPage] = useState(1);
+  const [journalPageSize, setJournalPageSize] = useState(10);
+  const [txSearch, setTxSearch] = useState('');
+  const [txCategoryFilter, setTxCategoryFilter] = useState('all');
+  const [txPage, setTxPage] = useState(1);
+  const [txPageSize, setTxPageSize] = useState(10);
   const availableMonths = useMemo(() => {
     const set = new Set<string>([defaultMonthKey]);
     for (const req of requests) {
@@ -195,6 +204,64 @@ export function ReportsView({
     return { debit, credit, balanced: debit === credit };
   }, [journalEntries]);
 
+  const journalTotalPages = Math.max(
+    1,
+    Math.ceil(journalEntries.length / journalPageSize)
+  );
+  const safeJournalPage = Math.min(journalPage, journalTotalPages);
+  const pagedJournalEntries = useMemo(
+    () =>
+      journalEntries.slice(
+        (safeJournalPage - 1) * journalPageSize,
+        safeJournalPage * journalPageSize
+      ),
+    [journalEntries, safeJournalPage, journalPageSize]
+  );
+
+  const txCategories = useMemo(() => {
+    const set = new Set<string>();
+    for (const tx of report.transactions) {
+      if (tx.category) set.add(tx.category);
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [report.transactions]);
+
+  const filteredTransactions = useMemo(() => {
+    const q = txSearch.trim().toLowerCase();
+    return report.transactions.filter((tx) => {
+      if (txCategoryFilter !== 'all' && tx.category !== txCategoryFilter) {
+        return false;
+      }
+      if (q) {
+        const deptName = deptMap.get(tx.departmentId)?.name ?? '';
+        return (
+          tx.requestNumber.toLowerCase().includes(q) ||
+          tx.title.toLowerCase().includes(q) ||
+          tx.category.toLowerCase().includes(q) ||
+          tx.requesterName.toLowerCase().includes(q) ||
+          deptName.toLowerCase().includes(q) ||
+          (tx.receiptRef ?? '').toLowerCase().includes(q) ||
+          (tx.vehiclePlate ?? '').toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+  }, [report.transactions, txCategoryFilter, txSearch, deptMap]);
+
+  const txTotalPages = Math.max(
+    1,
+    Math.ceil(filteredTransactions.length / txPageSize)
+  );
+  const safeTxPage = Math.min(txPage, txTotalPages);
+  const pagedTransactions = useMemo(
+    () =>
+      filteredTransactions.slice(
+        (safeTxPage - 1) * txPageSize,
+        safeTxPage * txPageSize
+      ),
+    [filteredTransactions, safeTxPage, txPageSize]
+  );
+
   const monthlyVendorSpend = useMemo(() => {
     if (vendors.length === 0) return [];
     return summarizeVendorSpend({
@@ -229,12 +296,8 @@ export function ReportsView({
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
-    const suffix =
-      journalFormat === 'accurate'
-        ? 'accurate'
-        : journalFormat === 'jurnal_id'
-        ? 'jurnal-id'
-        : 'standar';
+    const meta = ACCOUNTING_JOURNAL_FORMATS.find((f) => f.id === journalFormat);
+    const suffix = meta?.fileSuffix ?? 'standar';
     anchor.download = `jurnal-akuntansi-${suffix}-${selectedMonth}.csv`;
     document.body.appendChild(anchor);
     anchor.click();
@@ -346,24 +409,43 @@ export function ReportsView({
                 Debit {formatIDR(journalTotals.debit)} · Kredit{' '}
                 {formatIDR(journalTotals.credit)}
               </span>{' '}
-              {journalTotals.balanced ? '· Seimbang' : '· Cek Selisih'}). Atur
-              kode akun di <strong>Data Master → Kategori Biaya</strong>.
+              {journalTotals.balanced ? '· Seimbang' : '· Cek Selisih'}).{' '}
+              {
+                ACCOUNTING_JOURNAL_FORMATS.find((f) => f.id === journalFormat)
+                  ?.importHint
+              }{' '}
+              Atur kode akun di <strong>Data Master → Kategori Biaya</strong>.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <select
               id="journal-format-select"
-              aria-label="Format Jurnal Akuntansi"
+              aria-label="Format Jurnal Akuntansi & ERP"
               value={journalFormat}
               onChange={(e) =>
                 setJournalFormat(e.target.value as AccountingJournalFormat)
               }
               className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:border-[#1434cb] focus:outline-none"
             >
-              <option value="standard">Standar Umum (Debit/Kredit)</option>
-              <option value="accurate">Accurate Online CSV</option>
-              <option value="jurnal_id">Jurnal.id / Mekari CSV</option>
+              <optgroup label="Standar & Akuntansi Indonesia">
+                {ACCOUNTING_JOURNAL_FORMATS.filter((f) => f.group === 'local').map(
+                  (f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.label}
+                    </option>
+                  )
+                )}
+              </optgroup>
+              <optgroup label="Enterprise & Global ERP">
+                {ACCOUNTING_JOURNAL_FORMATS.filter(
+                  (f) => f.group === 'enterprise'
+                ).map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.label}
+                  </option>
+                ))}
+              </optgroup>
             </select>
             <button
               type="button"
@@ -378,7 +460,7 @@ export function ReportsView({
                 id="btn-export-journal-csv"
                 disabled={journalEntries.length === 0}
                 onClick={handleDownloadJournalCsv}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-40 whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#1434cb] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#173be8] active:bg-[#0f2595] disabled:opacity-40 whitespace-nowrap"
               >
                 <Download className="h-3.5 w-3.5" />
                 <span>Unduh Jurnal CSV</span>
@@ -395,51 +477,71 @@ export function ReportsView({
                 {formatMonthLabel(selectedMonth)}.
               </p>
             ) : (
-              <table className="w-full text-left border-collapse text-xs">
-                <thead className="sticky top-0 bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
-                  <tr>
-                    <th className="py-2.5 px-2.5 whitespace-nowrap">No. Jurnal</th>
-                    <th className="py-2.5 px-2.5 whitespace-nowrap">Tanggal</th>
-                    <th className="py-2.5 px-2.5">Akun COA</th>
-                    <th className="py-2.5 px-2.5">Keterangan</th>
-                    <th className="py-2.5 px-2.5 text-right whitespace-nowrap">Debit</th>
-                    <th className="py-2.5 px-2.5 text-right whitespace-nowrap">Kredit</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {journalEntries.map((line, idx) => (
-                    <tr key={`${line.journalNo}-${idx}`} className="hover:bg-slate-50/70">
-                      <td className="py-2 px-2.5 font-mono text-[11px] text-slate-700 whitespace-nowrap">
-                        {line.journalNo}
-                      </td>
-                      <td className="py-2 px-2.5 font-mono text-[11px] text-slate-600 whitespace-nowrap">
-                        {line.date}
-                      </td>
-                      <td
-                        className="py-2 px-2.5 max-w-[210px] truncate"
-                        title={`${line.accountCode} ${line.accountName}`}
-                      >
-                        <span className="font-mono font-semibold text-slate-900">
-                          {line.accountCode}
-                        </span>{' '}
-                        <span className="text-slate-500">{line.accountName}</span>
-                      </td>
-                      <td
-                        className="py-2 px-2.5 text-slate-700 max-w-[190px] truncate"
-                        title={line.description}
-                      >
-                        {line.description}
-                      </td>
-                      <td className="py-2 px-2.5 text-right font-mono tabular-nums text-slate-900 whitespace-nowrap">
-                        {line.debit > 0 ? formatIDR(line.debit) : '-'}
-                      </td>
-                      <td className="py-2 px-2.5 text-right font-mono tabular-nums text-slate-900 whitespace-nowrap">
-                        {line.credit > 0 ? formatIDR(line.credit) : '-'}
-                      </td>
+              <>
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead className="sticky top-0 bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
+                    <tr>
+                      <th className="py-2.5 px-3 whitespace-nowrap">
+                        No. Jurnal
+                      </th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">Tanggal</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">COA</th>
+                      <th className="py-2.5 px-3">Nama Akun</th>
+                      <th className="py-2.5 px-3">Keterangan</th>
+                      <th className="py-2.5 px-3 text-right whitespace-nowrap">
+                        Debit
+                      </th>
+                      <th className="py-2.5 px-3 text-right whitespace-nowrap">
+                        Kredit
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {pagedJournalEntries.map((line, idx) => (
+                      <tr
+                        key={`${line.journalNo}-${safeJournalPage}-${idx}`}
+                        className="hover:bg-slate-50/70"
+                      >
+                        <td className="py-2 px-3 font-mono text-[11px] text-slate-700 whitespace-nowrap">
+                          {line.journalNo}
+                        </td>
+                        <td className="py-2 px-3 font-mono text-[11px] text-slate-600 whitespace-nowrap">
+                          {line.date}
+                        </td>
+                        <td className="py-2 px-3 font-mono text-[11px] font-semibold text-[#1434cb] whitespace-nowrap">
+                          {line.accountCode}
+                        </td>
+                        <td
+                          className="py-2 px-3 text-slate-800 max-w-[180px] truncate"
+                          title={line.accountName}
+                        >
+                          {line.accountName}
+                        </td>
+                        <td
+                          className="py-2 px-3 text-slate-600 max-w-[210px] truncate"
+                          title={line.description}
+                        >
+                          {line.description}
+                        </td>
+                        <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-900 whitespace-nowrap">
+                          {line.debit > 0 ? formatIDR(line.debit) : '—'}
+                        </td>
+                        <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-900 whitespace-nowrap">
+                          {line.credit > 0 ? formatIDR(line.credit) : '—'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <TablePagination
+                  totalItems={journalEntries.length}
+                  page={safeJournalPage}
+                  pageSize={journalPageSize}
+                  onPageChange={setJournalPage}
+                  onPageSizeChange={setJournalPageSize}
+                  itemLabel="baris jurnal"
+                />
+              </>
             )}
           </div>
         )}
@@ -835,102 +937,165 @@ export function ReportsView({
 
       {/* Itemized Ledger Table */}
       <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-200">
+        <div className="px-5 py-4 border-b border-slate-200 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <h3 className="text-base font-semibold text-slate-900">
-            Rincian Transaksi Dicairkan ({report.transactions.length})
+            Rincian Transaksi Dicairkan ({filteredTransactions.length}
+            {filteredTransactions.length !== report.transactions.length
+              ? ` / ${report.transactions.length}`
+              : ''}
+            )
           </h3>
+
+          {report.transactions.length > 0 && (
+            <div className="no-print flex flex-wrap items-center gap-2">
+              <select
+                value={txCategoryFilter}
+                onChange={(e) => {
+                  setTxCategoryFilter(e.target.value);
+                  setTxPage(1);
+                }}
+                aria-label="Filter kategori transaksi"
+                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-[#1434cb] focus:outline-none"
+              >
+                <option value="all">Semua Kategori</option>
+                {txCategories.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="search"
+                  value={txSearch}
+                  onChange={(e) => {
+                    setTxSearch(e.target.value);
+                    setTxPage(1);
+                  }}
+                  placeholder="Cari no, keperluan, pemohon, ref..."
+                  aria-label="Cari transaksi dicairkan"
+                  className="w-56 rounded-lg border border-slate-300 bg-white pl-8 pr-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#1434cb] focus:outline-none"
+                />
+              </div>
+            </div>
+          )}
         </div>
-        {report.transactions.length === 0 ? (
+        {filteredTransactions.length === 0 ? (
           <p className="py-12 text-center text-sm text-slate-500">
-            Belum ada transaksi yang dicairkan pada bulan{' '}
-            {formatMonthLabel(selectedMonth)}.
+            {report.transactions.length === 0
+              ? `Belum ada transaksi yang dicairkan pada bulan ${formatMonthLabel(selectedMonth)}.`
+              : 'Tidak ada transaksi yang cocok dengan filter pencarian.'}
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 font-semibold">
-                  <th className="py-3 px-4">No. Pengajuan</th>
-                  <th className="py-3 px-4">Tanggal Cair</th>
-                  <th className="py-3 px-4">Divisi</th>
-                  <th className="py-3 px-4">Keperluan &amp; Kategori</th>
-                  <th className="py-3 px-4">Pemohon</th>
-                  <th className="py-3 px-4">Bukti Nota</th>
-                  {showTaxSection && (
-                    <th className="py-3 px-4 text-right">Pajak (PPN / PPh)</th>
-                  )}
-                  <th className="py-3 px-4 text-right">Nominal Kas Cair</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {report.transactions.map((tx) => (
-                  <tr key={tx.id}>
-                    <td className="py-3 px-4 font-mono font-semibold text-slate-800 whitespace-nowrap">
-                      {tx.requestNumber}
-                    </td>
-                    <td className="py-3 px-4 font-mono tabular-nums text-slate-600 whitespace-nowrap">
-                      {formatShortDate(tx.disbursedAt ?? tx.updatedAt)}
-                    </td>
-                    <td className="py-3 px-4 text-slate-800 whitespace-nowrap">
-                      {deptMap.get(tx.departmentId)?.name ?? tx.departmentId}
-                    </td>
-                    <td className="py-3 px-4">
-                      <p className="font-medium text-slate-900">{tx.title}</p>
-                      <p className="text-slate-500">
-                        {tx.category}
-                        {tx.vehiclePlate ? ` · ${tx.vehiclePlate}` : ''} · Ref:{' '}
-                        {tx.receiptRef || '-'}
-                      </p>
-                    </td>
-                    <td className="py-3 px-4 text-slate-700 whitespace-nowrap">
-                      {tx.requesterName}
-                    </td>
-                    <td className="py-3 px-4 whitespace-nowrap">
-                      {tx.receiptImageUrl ? (
-                        <button
-                          type="button"
-                          onClick={() => onPreviewReceipt(tx)}
-                          aria-label={`Lihat Nota ${tx.requestNumber}`}
-                          className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline"
-                        >
-                          <ImageIcon className="h-3.5 w-3.5" />
-                          <span>Lihat Nota</span>
-                        </button>
-                      ) : (
-                        <span className="text-slate-400">Tidak ada foto</span>
-                      )}
-                    </td>
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 font-semibold">
+                    <th className="py-3 px-3 whitespace-nowrap">No. Pengajuan</th>
+                    <th className="py-3 px-3 whitespace-nowrap">Tgl Cair</th>
+                    <th className="py-3 px-3 whitespace-nowrap">Divisi</th>
+                    <th className="py-3 px-3">Keperluan</th>
+                    <th className="py-3 px-3 whitespace-nowrap">Kategori</th>
+                    <th className="py-3 px-3 whitespace-nowrap">Ref Nota</th>
+                    <th className="py-3 px-3 whitespace-nowrap">Pemohon</th>
+                    <th className="py-3 px-3 whitespace-nowrap">Bukti</th>
                     {showTaxSection && (
-                      <td className="py-3 px-4 text-right font-mono tabular-nums whitespace-nowrap">
-                        {tx.tax && tx.tax.taxType !== 'none' ? (
-                          <div>
-                            <span className="block text-slate-700">
-                              {tx.tax.label}
-                            </span>
-                            {tx.tax.ppnAmount > 0 && (
-                              <span className="block text-[11px] text-emerald-700">
-                                PPN +{formatIDR(tx.tax.ppnAmount)}
-                              </span>
-                            )}
-                            {tx.tax.pphAmount > 0 && (
-                              <span className="block text-[11px] text-amber-700">
-                                PPh -{formatIDR(tx.tax.pphAmount)}
-                              </span>
-                            )}
-                          </div>
+                      <th className="py-3 px-3 text-right whitespace-nowrap">
+                        Pajak
+                      </th>
+                    )}
+                    <th className="py-3 px-3 text-right whitespace-nowrap">
+                      Kas Cair
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {pagedTransactions.map((tx) => (
+                    <tr key={tx.id} className="hover:bg-slate-50/70">
+                      <td className="py-3 px-3 font-mono font-semibold text-slate-800 whitespace-nowrap">
+                        {tx.requestNumber}
+                      </td>
+                      <td className="py-3 px-3 font-mono tabular-nums text-slate-600 whitespace-nowrap">
+                        {formatShortDate(tx.disbursedAt ?? tx.updatedAt)}
+                      </td>
+                      <td
+                        className="py-3 px-3 text-slate-700 max-w-[130px] truncate whitespace-nowrap"
+                        title={
+                          deptMap.get(tx.departmentId)?.name ?? tx.departmentId
+                        }
+                      >
+                        {deptMap.get(tx.departmentId)?.name ?? tx.departmentId}
+                      </td>
+                      <td
+                        className="py-3 px-3 font-medium text-slate-900 max-w-[210px] truncate"
+                        title={`${tx.title}${tx.vehiclePlate ? ` · ${tx.vehiclePlate}` : ''}`}
+                      >
+                        {tx.title}
+                      </td>
+                      <td
+                        className="py-3 px-3 text-slate-600 max-w-[140px] truncate whitespace-nowrap"
+                        title={tx.category}
+                      >
+                        {tx.category}
+                      </td>
+                      <td className="py-3 px-3 font-mono text-[11px] text-slate-600 whitespace-nowrap">
+                        {tx.receiptRef || '—'}
+                      </td>
+                      <td className="py-3 px-3 text-slate-700 whitespace-nowrap">
+                        {tx.requesterName}
+                      </td>
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        {tx.receiptImageUrl ? (
+                          <button
+                            type="button"
+                            onClick={() => onPreviewReceipt(tx)}
+                            aria-label={`Lihat Nota ${tx.requestNumber}`}
+                            className="inline-flex items-center gap-1 font-semibold text-[#1434cb] hover:text-[#173be8] hover:underline"
+                          >
+                            <ImageIcon className="h-3.5 w-3.5" />
+                            <span>Nota</span>
+                          </button>
                         ) : (
-                          <span className="text-slate-400">-</span>
+                          <span className="text-slate-400">—</span>
                         )}
                       </td>
-                    )}
-                    <td className="py-3 px-4 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">
-                      {formatIDR(tx.amount)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                      {showTaxSection && (
+                        <td
+                          className="py-3 px-3 text-right font-mono tabular-nums text-[11px] whitespace-nowrap"
+                          title={
+                            tx.tax && tx.tax.taxType !== 'none'
+                              ? `${tx.tax.label} · PPN +${formatIDR(tx.tax.ppnAmount)} · PPh -${formatIDR(tx.tax.pphAmount)}`
+                              : undefined
+                          }
+                        >
+                          {tx.tax && tx.tax.taxType !== 'none' ? (
+                            <span className="text-slate-700">
+                              {tx.tax.label}
+                            </span>
+                          ) : (
+                            <span className="text-slate-400">—</span>
+                          )}
+                        </td>
+                      )}
+                      <td className="py-3 px-3 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">
+                        {formatIDR(tx.amount)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <TablePagination
+              totalItems={filteredTransactions.length}
+              page={safeTxPage}
+              pageSize={txPageSize}
+              onPageChange={setTxPage}
+              onPageSizeChange={setTxPageSize}
+              itemLabel="transaksi"
+            />
+          </>
         )}
       </section>
 

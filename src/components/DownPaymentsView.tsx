@@ -8,6 +8,7 @@ import {
   Plus,
   QrCode,
   Receipt,
+  Search,
   ShieldAlert,
   XCircle,
 } from 'lucide-react';
@@ -37,6 +38,7 @@ import {
   type DecideDownPaymentFn,
   type SettleDownPaymentFn,
 } from './downPayments/dpShared.ts';
+import { TablePagination } from './ui/TablePagination.tsx';
 
 interface DownPaymentsViewProps {
   downPayments: DownPaymentRecord[];
@@ -91,6 +93,10 @@ export function DownPaymentsView({
   const [statusFilter, setStatusFilter] = useState<'all' | DownPaymentStatus>(
     'all'
   );
+  const [deptFilter, setDeptFilter] = useState<string>('all');
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [createOpen, setCreateOpen] = useState(false);
   const [settleTarget, setSettleTarget] = useState<DownPaymentRecord | null>(
     null
@@ -143,9 +149,31 @@ export function DownPaymentsView({
   );
 
   const filteredDps = useMemo(() => {
-    if (statusFilter === 'all') return downPayments;
-    return downPayments.filter((dp) => dp.status === statusFilter);
-  }, [downPayments, statusFilter]);
+    const q = search.trim().toLowerCase();
+    return downPayments.filter((dp) => {
+      if (statusFilter !== 'all' && dp.status !== statusFilter) return false;
+      if (deptFilter !== 'all' && dp.departmentId !== deptFilter) return false;
+      if (q) {
+        const deptName = deptMap.get(dp.departmentId)?.name ?? '';
+        return (
+          dp.dpNumber.toLowerCase().includes(q) ||
+          dp.requesterName.toLowerCase().includes(q) ||
+          dp.title.toLowerCase().includes(q) ||
+          dp.category.toLowerCase().includes(q) ||
+          deptName.toLowerCase().includes(q) ||
+          (dp.settlement?.receiptRef ?? '').toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+  }, [downPayments, statusFilter, deptFilter, search, deptMap]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredDps.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const pagedDps = useMemo(
+    () => filteredDps.slice((safePage - 1) * pageSize, safePage * pageSize),
+    [filteredDps, safePage, pageSize]
+  );
 
   const filterTabs: {
     id: 'all' | DownPaymentStatus;
@@ -282,10 +310,13 @@ export function DownPaymentsView({
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setStatusFilter(tab.id)}
+                onClick={() => {
+                  setStatusFilter(tab.id);
+                  setPage(1);
+                }}
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
                   active
-                    ? 'bg-emerald-50 text-emerald-800'
+                    ? 'bg-[#f6f9ff] text-[#1434cb] ring-1 ring-[#1434cb]/25'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                 }`}
               >
@@ -298,17 +329,51 @@ export function DownPaymentsView({
           })}
         </div>
 
-        {canCreateDp && (
-          <button
-            type="button"
-            onClick={() => setCreateOpen(true)}
-            disabled={Boolean(lockedCurrentMonth)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#1434cb] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#173be8] disabled:opacity-50 whitespace-nowrap shrink-0"
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={deptFilter}
+            onChange={(e) => {
+              setDeptFilter(e.target.value);
+              setPage(1);
+            }}
+            aria-label="Filter divisi kasbon"
+            className="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-700 focus:border-[#1434cb] focus:outline-none"
           >
-            <Plus className="h-4 w-4" />
-            <span>Ajukan Kasbon</span>
-          </button>
-        )}
+            <option value="all">Semua Divisi</option>
+            {metrics.map((m) => (
+              <option key={m.department.id} value={m.department.id}>
+                {m.department.name}
+              </option>
+            ))}
+          </select>
+
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Cari no, pemohon, keperluan..."
+              aria-label="Cari kasbon"
+              className="w-52 rounded-lg border border-slate-300 bg-white pl-8 pr-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#1434cb] focus:outline-none"
+            />
+          </div>
+
+          {canCreateDp && (
+            <button
+              type="button"
+              onClick={() => setCreateOpen(true)}
+              disabled={Boolean(lockedCurrentMonth)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1434cb] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#173be8] active:bg-[#0f2595] disabled:opacity-50 whitespace-nowrap shrink-0"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Ajukan Kasbon</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Down Payments Table */}
@@ -327,196 +392,221 @@ export function DownPaymentsView({
 
         {filteredDps.length === 0 ? (
           <p className="py-12 text-center text-sm text-slate-500">
-            Tidak ada data kasbon pada filter status ini.
+            Tidak ada data kasbon yang sesuai dengan filter saat ini.
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 font-semibold">
-                  <th className="py-3 px-4">No. Kasbon</th>
-                  <th className="py-3 px-4">Pemohon &amp; Divisi</th>
-                  <th className="py-3 px-4">Keperluan</th>
-                  <th className="py-3 px-4 text-right">Uang Muka</th>
-                  <th className="py-3 px-4">Jatuh Tempo Struk</th>
-                  <th className="py-3 px-4">Realisasi &amp; Selisih</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4 text-right">Tindakan</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredDps.map((dp) => {
-                  const dept = deptMap.get(dp.departmentId);
-                  const daysPastDue =
-                    dp.status === 'open' ? diffDays(dp.dueDate, todayDate) : 0;
-                  const isOverdue = dp.status === 'open' && daysPastDue > 0;
-                  return (
-                    <tr key={dp.id} className="hover:bg-slate-50/70 align-top">
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <span className="font-mono font-semibold text-slate-900 block">
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 font-semibold">
+                    <th className="py-3 px-3 whitespace-nowrap">No. Kasbon</th>
+                    <th className="py-3 px-3 whitespace-nowrap">Tanggal</th>
+                    <th className="py-3 px-3 whitespace-nowrap">Pemohon</th>
+                    <th className="py-3 px-3 whitespace-nowrap">Divisi</th>
+                    <th className="py-3 px-3">Keperluan</th>
+                    <th className="py-3 px-3 whitespace-nowrap">Kategori</th>
+                    <th className="py-3 px-3 text-right whitespace-nowrap">
+                      Uang Muka
+                    </th>
+                    <th className="py-3 px-3 whitespace-nowrap">Jatuh Tempo</th>
+                    <th className="py-3 px-3 text-right whitespace-nowrap">
+                      Realisasi
+                    </th>
+                    <th className="py-3 px-3 text-right whitespace-nowrap">
+                      Selisih
+                    </th>
+                    <th className="py-3 px-3 whitespace-nowrap">Status</th>
+                    <th className="py-3 px-3 text-right whitespace-nowrap">
+                      Tindakan
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {pagedDps.map((dp) => {
+                    const dept = deptMap.get(dp.departmentId);
+                    const daysPastDue =
+                      dp.status === 'open' ? diffDays(dp.dueDate, todayDate) : 0;
+                    const isOverdue = dp.status === 'open' && daysPastDue > 0;
+                    const st = dp.status === 'settled' ? dp.settlement : undefined;
+                    return (
+                      <tr key={dp.id} className="hover:bg-slate-50/70">
+                        <td className="py-3 px-3 font-mono font-semibold text-slate-900 whitespace-nowrap">
                           {dp.dpNumber}
-                        </span>
-                        <span className="font-mono tabular-nums text-[11px] text-slate-500">
+                        </td>
+                        <td className="py-3 px-3 font-mono tabular-nums text-slate-600 whitespace-nowrap">
                           {formatShortDate(dp.createdAt)}
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <span className="font-semibold text-slate-900 block">
+                        </td>
+                        <td className="py-3 px-3 font-medium text-slate-900 whitespace-nowrap">
                           {dp.requesterName}
-                        </span>
-                        <span className="text-[11px] text-slate-500">
-                          {dept?.code ?? dp.departmentId} — {dept?.name ?? '-'}
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-4 max-w-[260px]">
-                        <p className="font-medium text-slate-900">{dp.title}</p>
-                        <p className="text-[11px] text-slate-500 mt-0.5">
-                          {dp.category}
-                          {dp.vehiclePlate ? ` · ${dp.vehiclePlate}` : ''}
-                        </p>
-                      </td>
-                      <td className="py-3.5 px-4 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">
-                        {formatIDR(dp.requestedAmount)}
-                      </td>
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <span className="font-mono tabular-nums text-slate-700 block">
-                          {dp.dueDate}
-                        </span>
-                        {isOverdue && (
-                          <span className="text-[11px] font-semibold text-rose-700">
-                            Terlambat {daysPastDue} hari
-                          </span>
-                        )}
-                        {dp.status === 'open' && !isOverdue && (
-                          <span className="text-[11px] text-amber-700">
-                            Menunggu setor struk
-                          </span>
-                        )}
-                      </td>
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        {dp.status === 'settled' && dp.settlement ? (
-                          <div>
-                            <span className="font-mono tabular-nums font-semibold text-slate-900 block">
-                              Aktual: {formatIDR(dp.settlement.actualAmount)}
-                            </span>
-                            {dp.settlement.differenceType === 'refund' && (
-                              <span className="font-mono tabular-nums text-[11px] font-semibold text-emerald-700 block">
-                                Sisa Kembali +
-                                {formatIDR(dp.settlement.differenceAmount)}
-                              </span>
-                            )}
-                            {dp.settlement.differenceType === 'reimburse' && (
-                              <span className="font-mono tabular-nums text-[11px] font-semibold text-amber-700 block">
-                                Kurang Bayar -
-                                {formatIDR(
-                                  Math.abs(dp.settlement.differenceAmount)
-                                )}
-                              </span>
-                            )}
-                            {dp.settlement.differenceType === 'exact' && (
-                              <span className="font-mono text-[11px] text-slate-500 block">
-                                Pas (Selisih Rp 0)
-                              </span>
-                            )}
-                            <span className="font-mono text-[11px] text-slate-500">
-                              Ref: {dp.settlement.receiptRef}
-                            </span>
-                          </div>
-                        ) : (
-                          <span className="text-slate-400">Belum ada</span>
-                        )}
-                      </td>
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <span
-                          className={`inline-flex items-center gap-1 font-semibold ${
-                            dp.status === 'settled'
-                              ? 'text-emerald-700'
-                              : dp.status === 'open'
-                              ? isOverdue
-                                ? 'text-rose-700'
-                                : 'text-amber-700'
-                              : dp.status === 'pending_director'
-                              ? 'text-amber-700'
-                              : 'text-rose-700'
-                          }`}
+                        </td>
+                        <td
+                          className="py-3 px-3 text-slate-600 max-w-[130px] truncate whitespace-nowrap"
+                          title={dept ? `${dept.code} — ${dept.name}` : dp.departmentId}
                         >
-                          {dp.status === 'settled' ? (
-                            <CheckCircle2 className="h-3.5 w-3.5" />
-                          ) : dp.status === 'rejected' ? (
-                            <XCircle className="h-3.5 w-3.5" />
+                          {dept?.name ?? dp.departmentId}
+                        </td>
+                        <td
+                          className="py-3 px-3 max-w-[200px] truncate font-medium text-slate-900"
+                          title={`${dp.title}${dp.vehiclePlate ? ` · ${dp.vehiclePlate}` : ''}`}
+                        >
+                          {dp.title}
+                        </td>
+                        <td
+                          className="py-3 px-3 text-slate-600 max-w-[130px] truncate whitespace-nowrap"
+                          title={dp.category}
+                        >
+                          {dp.category}
+                        </td>
+                        <td className="py-3 px-3 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">
+                          {formatIDR(dp.requestedAmount)}
+                        </td>
+                        <td
+                          className={`py-3 px-3 font-mono tabular-nums whitespace-nowrap ${
+                            isOverdue
+                              ? 'font-semibold text-rose-700'
+                              : 'text-slate-700'
+                          }`}
+                          title={
+                            isOverdue
+                              ? `Terlambat ${daysPastDue} hari`
+                              : dp.status === 'open'
+                              ? 'Menunggu setor struk'
+                              : undefined
+                          }
+                        >
+                          {dp.dueDate}
+                          {isOverdue ? ` (-${daysPastDue}h)` : ''}
+                        </td>
+                        <td
+                          className="py-3 px-3 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap"
+                          title={st ? `Ref struk: ${st.receiptRef}` : undefined}
+                        >
+                          {st ? formatIDR(st.actualAmount) : '—'}
+                        </td>
+                        <td className="py-3 px-3 text-right font-mono tabular-nums whitespace-nowrap">
+                          {st ? (
+                            st.differenceType === 'refund' ? (
+                              <span className="font-semibold text-emerald-700">
+                                +{formatIDR(st.differenceAmount)}
+                              </span>
+                            ) : st.differenceType === 'reimburse' ? (
+                              <span className="font-semibold text-amber-700">
+                                -{formatIDR(Math.abs(st.differenceAmount))}
+                              </span>
+                            ) : (
+                              <span className="text-slate-500">Rp 0</span>
+                            )
                           ) : (
-                            <Clock className="h-3.5 w-3.5" />
+                            <span className="text-slate-400">—</span>
                           )}
-                          <span>{DP_STATUS_LABELS[dp.status]}</span>
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                        <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
-                          {dp.status === 'pending_director' && canDecideDp ? (
-                            <>
+                        </td>
+                        <td className="py-3 px-3 whitespace-nowrap">
+                          <span
+                            className={`inline-flex items-center gap-1 font-semibold ${
+                              dp.status === 'settled'
+                                ? 'text-emerald-700'
+                                : dp.status === 'open'
+                                ? isOverdue
+                                  ? 'text-rose-700'
+                                  : 'text-amber-700'
+                                : dp.status === 'pending_director'
+                                ? 'text-amber-700'
+                                : 'text-rose-700'
+                            }`}
+                          >
+                            {dp.status === 'settled' ? (
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                            ) : dp.status === 'rejected' ? (
+                              <XCircle className="h-3.5 w-3.5" />
+                            ) : (
+                              <Clock className="h-3.5 w-3.5" />
+                            )}
+                            <span>{DP_STATUS_LABELS[dp.status]}</span>
+                          </span>
+                        </td>
+                        <td className="py-3 px-3 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            {dp.status === 'pending_director' && canDecideDp ? (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setDecisionTarget({
+                                      dp,
+                                      decision: 'approve',
+                                    })
+                                  }
+                                  aria-label={`Setujui ${dp.dpNumber}`}
+                                  className="inline-flex items-center gap-1 rounded-lg bg-[#1434cb] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#173be8]"
+                                >
+                                  <CheckCircle2 className="h-3.5 w-3.5" />
+                                  <span>Setujui</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setDecisionTarget({
+                                      dp,
+                                      decision: 'reject',
+                                    })
+                                  }
+                                  aria-label={`Tolak ${dp.dpNumber}`}
+                                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+                                >
+                                  <XCircle className="h-3.5 w-3.5" />
+                                  <span>Tolak</span>
+                                </button>
+                              </>
+                            ) : dp.status === 'open' && canSettleDp ? (
                               <button
                                 type="button"
-                                onClick={() =>
-                                  setDecisionTarget({ dp, decision: 'approve' })
-                                }
-                                aria-label={`Setujui ${dp.dpNumber}`}
+                                onClick={() => setSettleTarget(dp)}
+                                aria-label={`Realisasi Struk ${dp.dpNumber}`}
                                 className="inline-flex items-center gap-1 rounded-lg bg-[#1434cb] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#173be8]"
                               >
-                                <CheckCircle2 className="h-3.5 w-3.5" />
-                                <span>Setujui</span>
+                                <Receipt className="h-3.5 w-3.5" />
+                                <span>Realisasi</span>
                               </button>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setDecisionTarget({ dp, decision: 'reject' })
-                                }
-                                aria-label={`Tolak ${dp.dpNumber}`}
-                                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50"
-                              >
-                                <XCircle className="h-3.5 w-3.5" />
-                                <span>Tolak</span>
-                              </button>
-                            </>
-                          ) : dp.status === 'open' && canSettleDp ? (
+                            ) : null}
+
                             <button
                               type="button"
-                              onClick={() => setSettleTarget(dp)}
-                              aria-label={`Realisasi Struk ${dp.dpNumber}`}
-                              className="inline-flex items-center gap-1 rounded-lg bg-[#1434cb] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#173be8]"
+                              onClick={() => {
+                                setOpenedFromQrLink(false);
+                                setPreviewDp(dp);
+                              }}
+                              aria-label={`QR Verifikasi & Detail ${dp.dpNumber}`}
+                              className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                             >
-                              <Receipt className="h-3.5 w-3.5" />
-                              <span>Realisasi Struk</span>
+                              {dp.settlement?.receiptImageUrl ? (
+                                <ImageIcon className="h-3.5 w-3.5 text-[#1434cb]" />
+                              ) : (
+                                <QrCode className="h-3.5 w-3.5 text-[#1434cb]" />
+                              )}
+                              <span>
+                                {dp.settlement?.receiptImageUrl
+                                  ? 'Struk & QR'
+                                  : 'QR'}
+                              </span>
                             </button>
-                          ) : null}
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setOpenedFromQrLink(false);
-                              setPreviewDp(dp);
-                            }}
-                            aria-label={`QR Verifikasi & Detail ${dp.dpNumber}`}
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                          >
-                            {dp.settlement?.receiptImageUrl ? (
-                              <ImageIcon className="h-3.5 w-3.5 text-emerald-700" />
-                            ) : (
-                              <QrCode className="h-3.5 w-3.5 text-emerald-700" />
-                            )}
-                            <span>
-                              {dp.settlement?.receiptImageUrl
-                                ? 'Struk & QR'
-                                : 'QR & Detail'}
-                            </span>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <TablePagination
+              totalItems={filteredDps.length}
+              page={safePage}
+              pageSize={pageSize}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+              itemLabel="kasbon"
+            />
+          </>
         )}
       </section>
 

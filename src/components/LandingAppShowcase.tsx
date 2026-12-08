@@ -13,7 +13,7 @@ import {
 import { formatIDR } from '../utils/formatters.ts';
 
 type PreviewTabId = 'dashboard' | 'approvals' | 'fraud-journal';
-type JournalFormat = 'accurate' | 'jurnal' | 'umum';
+type JournalFormat = 'accurate' | 'jurnal' | 'odoo' | 'erpnext' | 'sap_b1';
 
 interface DemoRequest {
   id: string;
@@ -152,25 +152,71 @@ const JOURNAL_ROWS: Record<
       credit: 2_105_000,
     },
   ],
-  umum: [
+  odoo: [
     {
-      coa: '5102',
-      account: 'Pembelian Operasional Outlet',
-      memo: 'PC-2026-0418 (Disetujui Direktur)',
+      coa: '510102',
+      account: '510102 Outlet Supplies (line_ids/account_id)',
+      memo: 'kasku_JV-0418 · analytic: JKT-SEL · IDR',
       debit: 1_485_000,
       credit: 0,
     },
     {
-      coa: '6205',
-      account: 'Biaya Kendaraan & Pengiriman',
-      memo: 'PC-2026-0419 (Diverifikasi Finance)',
+      coa: '610401',
+      account: '610401 Delivery & Fuel Expense',
+      memo: 'kasku_JV-0419 · analytic: LOG-01 · IDR',
       debit: 620_000,
       credit: 0,
     },
     {
-      coa: '1102',
-      account: 'Kas Kecil',
-      memo: 'Saldo terkontrol per unit',
+      coa: '110103',
+      account: '110103 Petty Cash Journal',
+      memo: 'account.move · auto-grouped parent/line_ids',
+      debit: 0,
+      credit: 2_105_000,
+    },
+  ],
+  erpnext: [
+    {
+      coa: '5101-02',
+      account: '5101-02 - Bahan Baku Outlet',
+      memo: 'Cash Entry · Cost Center: JKT-SEL',
+      debit: 1_485_000,
+      credit: 0,
+    },
+    {
+      coa: '6104-01',
+      account: '6104-01 - Transportasi & BBM',
+      memo: 'Cash Entry · Cost Center: LOG-01',
+      debit: 620_000,
+      credit: 0,
+    },
+    {
+      coa: '1101-03',
+      account: '1101-03 - Kas Kecil Operasional',
+      memo: 'DocType Journal Entry · Accounting Entries',
+      debit: 0,
+      credit: 2_105_000,
+    },
+  ],
+  sap_b1: [
+    {
+      coa: '510102',
+      account: 'Bahan Baku Outlet (ProfitCode: JKT-SEL)',
+      memo: 'DTW OJDT/JDT1 · RefDate: 20261208',
+      debit: 1_485_000,
+      credit: 0,
+    },
+    {
+      coa: '610401',
+      account: 'BBM & Tol (ProfitCode: LOG-01)',
+      memo: 'DTW OJDT/JDT1 · RefDate: 20261208',
+      debit: 620_000,
+      credit: 0,
+    },
+    {
+      coa: '110103',
+      account: 'Kas Kecil Operasional',
+      memo: 'Batch pencairan kas kecil bulanan',
       debit: 0,
       credit: 2_105_000,
     },
@@ -563,7 +609,9 @@ export function LandingAppShowcase() {
                         [
                           { id: 'accurate', label: 'Accurate' },
                           { id: 'jurnal', label: 'Jurnal.id' },
-                          { id: 'umum', label: 'Umum' },
+                          { id: 'odoo', label: 'Odoo' },
+                          { id: 'erpnext', label: 'ERPNext' },
+                          { id: 'sap_b1', label: 'SAP B1' },
                         ] as const
                       ).map((fmt) => (
                         <button

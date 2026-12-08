@@ -357,10 +357,89 @@ export function buildAccountingJournalEntries(params: {
   return lines;
 }
 
+export interface AccountingJournalFormatOption {
+  id: AccountingJournalFormat;
+  label: string;
+  group: 'local' | 'enterprise';
+  fileSuffix: string;
+  importHint: string;
+}
+
+export const ACCOUNTING_JOURNAL_FORMATS: readonly AccountingJournalFormatOption[] =
+  [
+    {
+      id: 'standard',
+      label: 'Standar Umum (Debit/Kredit)',
+      group: 'local',
+      fileSuffix: 'standar',
+      importHint: 'Format CSV buku besar umum dengan kolom kode akun & unit.',
+    },
+    {
+      id: 'accurate',
+      label: 'Accurate Online CSV',
+      group: 'local',
+      fileSuffix: 'accurate',
+      importHint: 'Siap impor Jurnal Umum Accurate Online (tanggal DD/MM/YYYY).',
+    },
+    {
+      id: 'jurnal_id',
+      label: 'Jurnal.id / Mekari CSV',
+      group: 'local',
+      fileSuffix: 'jurnal-id',
+      importHint: 'Header bertanda * sesuai template impor Jurnal.id / Mekari.',
+    },
+    {
+      id: 'odoo',
+      label: 'Odoo ERP (account.move CSV)',
+      group: 'enterprise',
+      fileSuffix: 'odoo',
+      importHint:
+        'Accounting → Journal Entries → Import Records (grouping otomatis per No. Jurnal via line_ids/*).',
+    },
+    {
+      id: 'erpnext',
+      label: 'ERPNext / Frappe (Journal Entry CSV)',
+      group: 'enterprise',
+      fileSuffix: 'erpnext',
+      importHint:
+        'Data Import Tool → DocType Journal Entry (header + child table Accounting Entries per voucher).',
+    },
+    {
+      id: 'sap_b1',
+      label: 'SAP Business One (DTW OJDT/JDT1)',
+      group: 'enterprise',
+      fileSuffix: 'sap-b1',
+      importHint:
+        'Template Data Transfer Workbench (RefDate YYYYMMDD & ProfitCode cost center).',
+    },
+    {
+      id: 'netsuite',
+      label: 'Oracle NetSuite (Journal Entry CSV)',
+      group: 'enterprise',
+      fileSuffix: 'netsuite',
+      importHint:
+        'Setup → Import/Export → Import CSV Records (External ID mengelompokkan baris debit/kredit).',
+    },
+    {
+      id: 'xero',
+      label: 'Xero (Manual Journal CSV)',
+      group: 'enterprise',
+      fileSuffix: 'xero',
+      importHint:
+        'Accounting → Manual Journals → Import (nilai debit positif, kredit negatif pada *Amount).',
+    },
+  ];
+
 function toDdMmYyyy(isoDate: string): string {
   const [y, m, d] = isoDate.slice(0, 10).split('-');
   if (!y || !m || !d) return isoDate;
   return `${d}/${m}/${y}`;
+}
+
+function toYyyyMmDdCompact(isoDate: string): string {
+  const [y, m, d] = isoDate.slice(0, 10).split('-');
+  if (!y || !m || !d) return isoDate.replace(/-/g, '');
+  return `${y}${m}${d}`;
 }
 
 export function generateAccountingJournalCsv(params: {
@@ -418,6 +497,186 @@ export function generateAccountingJournalCsv(params: {
       escapeCsvCell(e.departmentCode),
       escapeCsvCell(`Ref: ${e.reference}`),
     ]);
+    return [header.join(','), ...rows.map((r) => r.join(','))].join('\n');
+  }
+
+  if (format === 'odoo') {
+    // Odoo account.move CSV import groups child line_ids/* under the parent row
+    // where id/date/ref/journal_id are populated only on the first line of each journalNo.
+    const header = [
+      'id',
+      'date',
+      'ref',
+      'journal_id',
+      'line_ids/account_id',
+      'line_ids/name',
+      'line_ids/debit',
+      'line_ids/credit',
+      'line_ids/analytic_distribution',
+      'line_ids/currency_id',
+    ];
+    const seenJournals = new Set<string>();
+    const rows = entries.map((e) => {
+      const isFirst = !seenJournals.has(e.journalNo);
+      seenJournals.add(e.journalNo);
+      const safeExternalId = `kasku_${e.journalNo.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+      return [
+        isFirst ? escapeCsvCell(safeExternalId) : '',
+        isFirst ? escapeCsvCell(e.date) : '',
+        isFirst ? escapeCsvCell(`${e.journalNo} (${e.reference})`) : '',
+        isFirst ? escapeCsvCell('Petty Cash') : '',
+        escapeCsvCell(`${e.accountCode} ${e.accountName}`),
+        escapeCsvCell(e.description),
+        String(e.debit),
+        String(e.credit),
+        escapeCsvCell(e.departmentCode),
+        'IDR',
+      ];
+    });
+    return [header.join(','), ...rows.map((r) => r.join(','))].join('\n');
+  }
+
+  if (format === 'erpnext') {
+    // ERPNext / Frappe Data Import Tool format for DocType "Journal Entry"
+    // Parent fields on first row of each journalNo; child table rows follow directly.
+    const header = [
+      'ID',
+      'Entry Type',
+      'Posting Date',
+      'Reference Number',
+      'Reference Date',
+      'User Remark',
+      'Account (Accounting Entries)',
+      'Cost Center (Accounting Entries)',
+      'Debit In Account Currency (Accounting Entries)',
+      'Credit In Account Currency (Accounting Entries)',
+      'User Remark (Accounting Entries)',
+    ];
+    const seenJournals = new Set<string>();
+    const rows = entries.map((e) => {
+      const isFirst = !seenJournals.has(e.journalNo);
+      seenJournals.add(e.journalNo);
+      return [
+        isFirst ? escapeCsvCell(e.journalNo) : '',
+        isFirst ? 'Cash Entry' : '',
+        isFirst ? escapeCsvCell(e.date) : '',
+        isFirst ? escapeCsvCell(e.reference) : '',
+        isFirst ? escapeCsvCell(e.date) : '',
+        isFirst
+          ? escapeCsvCell(
+              e.sourceType === 'petty_cash'
+                ? `Petty Cash · ${e.departmentName}`
+                : `Realisasi Kasbon · ${e.departmentName}`
+            )
+          : '',
+        escapeCsvCell(`${e.accountCode} - ${e.accountName}`),
+        escapeCsvCell(`${e.departmentCode} - ${e.departmentName}`),
+        String(e.debit),
+        String(e.credit),
+        escapeCsvCell(e.description),
+      ];
+    });
+    return [header.join(','), ...rows.map((r) => r.join(','))].join('\n');
+  }
+
+  if (format === 'sap_b1') {
+    // SAP Business One Data Transfer Workbench (OJDT/JDT1 combined journal template)
+    const header = [
+      'JdtNum',
+      'RefDate',
+      'DueDate',
+      'TaxDate',
+      'Memo',
+      'Reference',
+      'AccountCode',
+      'AccountName',
+      'Debit',
+      'Credit',
+      'ProfitCode',
+      'LineMemo',
+    ];
+    const rows = entries.map((e) => {
+      const sapDate = toYyyyMmDdCompact(e.date);
+      return [
+        escapeCsvCell(e.journalNo),
+        sapDate,
+        sapDate,
+        sapDate,
+        escapeCsvCell(`KasKu ${e.journalNo} - ${e.departmentName}`),
+        escapeCsvCell(e.reference),
+        escapeCsvCell(e.accountCode),
+        escapeCsvCell(e.accountName),
+        String(e.debit),
+        String(e.credit),
+        escapeCsvCell(e.departmentCode),
+        escapeCsvCell(e.description),
+      ];
+    });
+    return [header.join(','), ...rows.map((r) => r.join(','))].join('\n');
+  }
+
+  if (format === 'netsuite') {
+    // Oracle NetSuite Journal Entry CSV Import template
+    const header = [
+      'External ID',
+      'TranId',
+      'Date',
+      'Memo',
+      'Currency',
+      'Account',
+      'Debit',
+      'Credit',
+      'Department',
+      'Line Memo',
+      'Reference',
+    ];
+    const rows = entries.map((e) => [
+      escapeCsvCell(`KASKU-${e.journalNo}`),
+      escapeCsvCell(e.journalNo),
+      escapeCsvCell(e.date),
+      escapeCsvCell(
+        e.sourceType === 'petty_cash'
+          ? `Petty Cash ${e.departmentName}`
+          : `Kasbon Settlement ${e.departmentName}`
+      ),
+      'IDR',
+      escapeCsvCell(`${e.accountCode} ${e.accountName}`),
+      String(e.debit),
+      String(e.credit),
+      escapeCsvCell(e.departmentName),
+      escapeCsvCell(e.description),
+      escapeCsvCell(e.reference),
+    ]);
+    return [header.join(','), ...rows.map((r) => r.join(','))].join('\n');
+  }
+
+  if (format === 'xero') {
+    // Xero Manual Journal Import CSV (*Amount is positive for Debit, negative for Credit)
+    const header = [
+      '*Narration',
+      '*Date',
+      'Description',
+      '*AccountCode',
+      '*TaxRate',
+      '*Amount',
+      'TrackingName1',
+      'TrackingOption1',
+      'Reference',
+    ];
+    const rows = entries.map((e) => {
+      const signedAmount = e.debit > 0 ? e.debit : -e.credit;
+      return [
+        escapeCsvCell(`${e.journalNo} - ${e.departmentName}`),
+        escapeCsvCell(toDdMmYyyy(e.date)),
+        escapeCsvCell(e.description),
+        escapeCsvCell(e.accountCode),
+        'Tax Exempt (0%)',
+        String(signedAmount),
+        'Department',
+        escapeCsvCell(e.departmentName),
+        escapeCsvCell(e.reference),
+      ];
+    });
     return [header.join(','), ...rows.map((r) => r.join(','))].join('\n');
   }
 

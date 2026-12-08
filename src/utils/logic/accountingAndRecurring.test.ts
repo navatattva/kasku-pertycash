@@ -205,6 +205,38 @@ test('buildAccountingJournalEntries produces balanced Debit === Kredit for split
 
   const jurnalCsv = generateAccountingJournalCsv({ entries, format: 'jurnal_id' });
   assert.ok(jurnalCsv.startsWith('*Transaction No,*Transaction Date,*Account Code'));
+
+  // Odoo account.move CSV grouping (blank header columns on subsequent lines of same journal)
+  const odooCsv = generateAccountingJournalCsv({ entries, format: 'odoo' });
+  const odooLines = odooCsv.split('\n');
+  assert.ok(odooLines[0].startsWith('id,date,ref,journal_id,line_ids/account_id'));
+  assert.equal(odooLines.length, entries.length + 1);
+  assert.ok(odooLines[1].startsWith('kasku_'));
+  assert.ok(odooLines[2].startsWith(',,,,'));
+  assert.ok(!odooCsv.includes(',=SUM('));
+
+  // ERPNext / Frappe Journal Entry grouped child rows
+  const erpnextCsv = generateAccountingJournalCsv({ entries, format: 'erpnext' });
+  const erpnextLines = erpnextCsv.split('\n');
+  assert.ok(erpnextLines[0].startsWith('ID,Entry Type,Posting Date,Reference Number'));
+  assert.ok(erpnextLines[1].includes(',Cash Entry,'));
+  assert.ok(erpnextLines[2].startsWith(',,,,,,'));
+
+  // SAP Business One DTW compact YYYYMMDD date
+  const sapCsv = generateAccountingJournalCsv({ entries, format: 'sap_b1' });
+  assert.ok(sapCsv.startsWith('JdtNum,RefDate,DueDate,TaxDate,Memo'));
+  assert.ok(sapCsv.includes(',20261105,20261105,20261105,'));
+
+  // Oracle NetSuite Journal Entry CSV
+  const nsCsv = generateAccountingJournalCsv({ entries, format: 'netsuite' });
+  assert.ok(nsCsv.startsWith('External ID,TranId,Date,Memo,Currency,Account'));
+  assert.ok(nsCsv.includes('KASKU-'));
+
+  // Xero Manual Journal CSV (signed *Amount: debit positive, credit negative)
+  const xeroCsv = generateAccountingJournalCsv({ entries, format: 'xero' });
+  assert.ok(xeroCsv.startsWith('*Narration,*Date,Description,*AccountCode,*TaxRate,*Amount'));
+  assert.ok(xeroCsv.includes(',-300000,'));
+  assert.ok(xeroCsv.includes(',-420000,'));
 });
 
 test('computeNextDueDate and getRecurringDueStatus handle weekly, monthly clamping, and quarterly schedules', () => {

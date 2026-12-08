@@ -132,6 +132,7 @@ export {
   VALID_RECURRING_FREQUENCIES,
   buildAccountingJournalEntries,
   computeNextDueDate,
+  ACCOUNTING_JOURNAL_FORMATS,
   generateAccountingJournalCsv,
   getRecurringDueStatus,
   isValidIsoDateOnly,
@@ -139,6 +140,7 @@ export {
   resolveCategoryCoa,
   resolveDepartmentCashCoa,
   validateRecurringTemplateInput,
+  type AccountingJournalFormatOption,
   type LineItemValidationResult,
   type RawLineItemInput,
 } from './logic/accountingAndRecurring.ts';

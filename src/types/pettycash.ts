@@ -138,7 +138,15 @@ export interface RecurringExpenseTemplate {
   updatedAt: string;
 }
 
-export type AccountingJournalFormat = 'standard' | 'accurate' | 'jurnal_id';
+export type AccountingJournalFormat =
+  | 'standard'
+  | 'accurate'
+  | 'jurnal_id'
+  | 'odoo'
+  | 'erpnext'
+  | 'sap_b1'
+  | 'netsuite'
+  | 'xero';
 
 export interface JournalEntryLine {
   journalNo: string;

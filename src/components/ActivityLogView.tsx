@@ -30,6 +30,7 @@ import {
   hasPermission,
   verifyActivityLogChainAsync,
 } from '../utils/pettycashLogic.ts';
+import { TablePagination } from './ui/TablePagination.tsx';
 
 interface ActivityLogViewProps {
   activityLogs: ActivityLogEntry[];
@@ -58,6 +59,8 @@ export function ActivityLogView({
   const [decisionFilter, setDecisionFilter] = useState<DecisionFilter>('all');
   const [entityFilter, setEntityFilter] = useState<EntityFilter>('all');
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(15);
   const [verifying, setVerifying] = useState(false);
   const [clientVerification, setClientVerification] = useState<{
     entryCount: number;
@@ -151,6 +154,13 @@ export function ActivityLogView({
       return true;
     });
   }, [sortedLogs, decisionFilter, entityFilter, search]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredLogs.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const pagedLogs = useMemo(
+    () => filteredLogs.slice((safePage - 1) * pageSize, safePage * pageSize),
+    [filteredLogs, safePage, pageSize]
+  );
 
   async function handleVerifyClientChain() {
     if (!window.crypto?.subtle) return;
@@ -449,140 +459,148 @@ export function ActivityLogView({
             Tidak ada rekaman log aktivitas yang sesuai dengan filter saat ini.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table
-              aria-label="Tabel Log Aktivitas Audit Persetujuan"
-              className="w-full text-left border-collapse"
-            >
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                  <th className="py-3 px-4">Seq</th>
-                  <th className="py-3 px-4">Timestamp Tepat</th>
-                  <th className="py-3 px-4">Pelaku / Pengguna</th>
-                  <th className="py-3 px-4">Kategori Aksi</th>
-                  <th className="py-3 px-4">Objek &amp; Detail</th>
-                  <th className="py-3 px-4">Catatan / Alasan</th>
-                  <th className="py-3 px-4">Hash SHA-256</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200 text-xs">
-                {filteredLogs.map((entry) => {
-                  const hasIssue = issueSeqSet.has(entry.sequence);
-                  const meta = decisionBadgeMeta[entry.decision];
-                  const roleDisplay =
-                    roleNameMap.get(entry.actorRole) ?? entry.actorRole;
-                  return (
-                    <tr
-                      key={entry.id}
-                      className={hasIssue ? 'bg-rose-50/60' : 'hover:bg-slate-50/70'}
-                    >
-                      <td className="py-3.5 px-4 align-top font-mono tabular-nums font-semibold text-slate-700 whitespace-nowrap">
-                        #{String(entry.sequence).padStart(3, '0')}
-                      </td>
+          <>
+            <div className="overflow-x-auto">
+              <table
+                aria-label="Tabel Log Aktivitas Audit Persetujuan"
+                className="w-full text-left border-collapse"
+              >
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold text-slate-600">
+                    <th className="py-3 px-3 whitespace-nowrap">Seq</th>
+                    <th className="py-3 px-3 whitespace-nowrap">Waktu</th>
+                    <th className="py-3 px-3 whitespace-nowrap">Pelaku</th>
+                    <th className="py-3 px-3 whitespace-nowrap">Status</th>
+                    <th className="py-3 px-3 whitespace-nowrap">Aksi</th>
+                    <th className="py-3 px-3 whitespace-nowrap">Referensi</th>
+                    <th className="py-3 px-3">Ringkasan</th>
+                    <th className="py-3 px-3 whitespace-nowrap">Unit</th>
+                    <th className="py-3 px-3 text-right whitespace-nowrap">
+                      Nominal
+                    </th>
+                    <th className="py-3 px-3">Catatan</th>
+                    <th className="py-3 px-3 whitespace-nowrap">Hash</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-xs">
+                  {pagedLogs.map((entry) => {
+                    const hasIssue = issueSeqSet.has(entry.sequence);
+                    const meta = decisionBadgeMeta[entry.decision];
+                    const roleDisplay =
+                      roleNameMap.get(entry.actorRole) ?? entry.actorRole;
+                    return (
+                      <tr
+                        key={entry.id}
+                        className={
+                          hasIssue ? 'bg-rose-50/60' : 'hover:bg-slate-50/70'
+                        }
+                      >
+                        <td className="py-3 px-3 font-mono tabular-nums font-semibold text-slate-700 whitespace-nowrap">
+                          #{String(entry.sequence).padStart(3, '0')}
+                        </td>
 
-                      <td className="py-3.5 px-4 align-top whitespace-nowrap">
-                        <div className="font-mono tabular-nums font-medium text-slate-900">
+                        <td
+                          className="py-3 px-3 font-mono tabular-nums text-slate-800 whitespace-nowrap"
+                          title={`UTC: ${entry.timestamp}`}
+                        >
                           {formatDateTimeWithSeconds(entry.timestamp)}
-                        </div>
-                        <div
-                          className="mt-0.5 font-mono tabular-nums text-[11px] text-slate-500"
-                          title={`Timestamp server UTC: ${entry.timestamp}`}
-                        >
-                          {entry.timestamp}
-                        </div>
-                      </td>
+                        </td>
 
-                      <td className="py-3.5 px-4 align-top">
-                        <div className="font-semibold text-slate-900">
+                        <td
+                          className="py-3 px-3 font-medium text-slate-900 whitespace-nowrap"
+                          title={`Peran: ${roleDisplay}`}
+                        >
                           {entry.actorName}
-                        </div>
-                        <div className="text-[11px] text-slate-500">
-                          Peran: {roleDisplay}
-                        </div>
-                      </td>
+                        </td>
 
-                      <td className="py-3.5 px-4 align-top whitespace-nowrap">
-                        <div
-                          className={`inline-flex items-center gap-1.5 font-semibold ${meta.colorClass}`}
+                        <td className="py-3 px-3 whitespace-nowrap">
+                          <span
+                            className={`inline-flex items-center gap-1 font-semibold ${meta.colorClass}`}
+                          >
+                            {entry.decision === 'approve' ? (
+                              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                            ) : entry.decision === 'reject' ? (
+                              <XCircle className="h-3.5 w-3.5 shrink-0" />
+                            ) : entry.decision === 'warning' ? (
+                              <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                            ) : (
+                              <Info className="h-3.5 w-3.5 shrink-0" />
+                            )}
+                            <span>{meta.label}</span>
+                          </span>
+                        </td>
+
+                        <td
+                          className="py-3 px-3 text-slate-600 max-w-[160px] truncate whitespace-nowrap"
+                          title={getActivityActionLabel(entry.actionType)}
                         >
-                          {entry.decision === 'approve' ? (
-                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                          ) : entry.decision === 'reject' ? (
-                            <XCircle className="h-3.5 w-3.5 shrink-0" />
-                          ) : entry.decision === 'warning' ? (
-                            <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                          ) : (
-                            <Info className="h-3.5 w-3.5 shrink-0" />
-                          )}
-                          <span>{meta.label}</span>
-                        </div>
-                        <div className="mt-0.5 text-[11px] text-slate-500">
                           {getActivityActionLabel(entry.actionType)}
-                        </div>
-                      </td>
+                        </td>
 
-                      <td className="py-3.5 px-4 align-top min-w-[230px]">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-mono font-semibold text-slate-900">
-                            {entry.referenceNumber}
-                          </span>
-                          {entry.amount > 0 && (
-                            <>
-                              <span
-                                className="text-slate-300"
-                                aria-hidden="true"
-                              >
-                                ·
-                              </span>
-                              <span className="font-mono tabular-nums font-semibold text-slate-800">
-                                {formatIDR(entry.amount)}
-                              </span>
-                            </>
-                          )}
-                        </div>
-                        <p className="mt-0.5 text-slate-700 line-clamp-2">
-                          {entry.title}
-                        </p>
-                        <p className="mt-0.5 text-[11px] text-slate-500">
-                          {entry.departmentName} · Subjek: {entry.requesterName}
-                        </p>
-                      </td>
+                        <td className="py-3 px-3 font-mono font-semibold text-slate-900 whitespace-nowrap">
+                          {entry.referenceNumber}
+                        </td>
 
-                      <td className="py-3.5 px-4 align-top max-w-[240px]">
-                        <p className="text-slate-600 italic break-words">
-                          {entry.note ? `“${entry.note}”` : '-'}
-                        </p>
-                      </td>
-
-                      <td className="py-3.5 px-4 align-top whitespace-nowrap">
-                        <div
-                          className="font-mono text-[11px] text-slate-800"
-                          title={`Entry Hash: ${entry.entryHash}\nPrevious Hash: ${entry.previousHash}`}
+                        <td
+                          className="py-3 px-3 text-slate-700 max-w-[200px] truncate"
+                          title={`${entry.title}${entry.requesterName ? ` · Subjek: ${entry.requesterName}` : ''}`}
                         >
-                          {entry.entryHash.slice(0, 12)}…{entry.entryHash.slice(-6)}
-                        </div>
-                        <div className="mt-0.5 flex items-center gap-1.5 text-[11px]">
-                          <span className="font-mono text-slate-400">
-                            prev:{' '}
-                            {entry.previousHash === ACTIVITY_LOG_GENESIS_HASH
+                          {entry.title}
+                        </td>
+
+                        <td
+                          className="py-3 px-3 text-slate-600 max-w-[130px] truncate whitespace-nowrap"
+                          title={entry.departmentName}
+                        >
+                          {entry.departmentName || '—'}
+                        </td>
+
+                        <td className="py-3 px-3 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">
+                          {entry.amount > 0 ? formatIDR(entry.amount) : '—'}
+                        </td>
+
+                        <td
+                          className="py-3 px-3 text-slate-500 max-w-[180px] truncate italic"
+                          title={entry.note || undefined}
+                        >
+                          {entry.note ? `“${entry.note}”` : '—'}
+                        </td>
+
+                        <td
+                          className="py-3 px-3 font-mono text-[11px] whitespace-nowrap"
+                          title={`Entry Hash: ${entry.entryHash}\nPrevious Hash: ${
+                            entry.previousHash === ACTIVITY_LOG_GENESIS_HASH
                               ? 'GENESIS'
-                              : `${entry.previousHash.slice(0, 8)}…`}
-                          </span>
+                              : entry.previousHash
+                          }`}
+                        >
+                          <span className="text-slate-700">
+                            {entry.entryHash.slice(0, 8)}…
+                          </span>{' '}
                           <span
                             className={`font-semibold ${
                               hasIssue ? 'text-rose-700' : 'text-emerald-700'
                             }`}
                           >
-                            {hasIssue ? '· Rusak' : '· Valid'}
+                            {hasIssue ? 'Rusak' : 'Valid'}
                           </span>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <TablePagination
+              totalItems={filteredLogs.length}
+              page={safePage}
+              pageSize={pageSize}
+              pageSizeOptions={[10, 15, 25, 50]}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+              itemLabel="log audit"
+            />
+          </>
         )}
       </div>
     </div>

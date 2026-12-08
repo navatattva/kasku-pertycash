@@ -84,7 +84,7 @@ const WORKFLOW_STEPS = [
     step: '03',
     title: 'Tutup kas cocok & jurnal langsung siap impor',
     description:
-      'Hitung pecahan uang tunai saat opname harian, kunci periode agar data lama tak bisa diubah, lalu export jurnal ke Accurate atau Jurnal.id.',
+      'Hitung pecahan uang tunai saat opname harian, kunci periode agar data lama tak bisa diubah, lalu export jurnal ke Accurate, Jurnal.id, Odoo, ERPNext, SAP B1, NetSuite, atau Xero.',
   },
 ] as const;
 
@@ -126,7 +126,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Software akuntansi apa saja yang didukung untuk export jurnal?',
-    a: 'Mulai paket Bisnis, Anda dapat memetakan kode COA internal dan mengunduh file jurnal siap impor untuk Accurate, Jurnal.id, maupun format CSV akuntansi umum.',
+    a: 'Mulai paket Bisnis, Anda dapat memetakan kode COA internal dan mengunduh file jurnal siap impor untuk Accurate Online, Jurnal.id / Mekari, Odoo ERP (account.move), ERPNext / Frappe, SAP Business One (DTW), Oracle NetSuite, Xero, serta format CSV standar umum.',
   },
   {
     q: 'Bagaimana keamanan data dan pencegahan kecurangan karyawan?',
@@ -443,7 +443,8 @@ export function LandingPage({
                 </h3>
                 <p className="mt-2 text-xs leading-relaxed text-[#4a4a4a]">
                   Unduh jurnal debit-kredit siap impor ke Accurate, Jurnal.id,
-                  atau CSV umum tanpa salin-tempel manual tiap akhir bulan.
+                  Odoo, ERPNext, SAP Business One, NetSuite, Xero, atau CSV
+                  standar tanpa salin-tempel manual tiap akhir bulan.
                 </p>
               </article>
 

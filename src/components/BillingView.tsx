@@ -10,6 +10,7 @@ import {
   FileText,
   Printer,
   QrCode,
+  Search,
   ShieldCheck,
   X,
 } from 'lucide-react';
@@ -39,6 +40,7 @@ import {
   TRIAL_DURATION_DAYS,
   type PlanDefinition,
 } from '../utils/subscriptionPlans.ts';
+import { TablePagination } from './ui/TablePagination.tsx';
 
 interface BillingViewProps {
   companyName: string;
@@ -144,6 +146,12 @@ export function BillingView({
   const [billingContactInput, setBillingContactInput] = useState(
     subscription.billingContactName || currentUserName
   );
+  const [invSearch, setInvSearch] = useState('');
+  const [invStatusFilter, setInvStatusFilter] = useState<
+    'all' | 'paid' | 'pending_payment' | 'cancelled'
+  >('all');
+  const [invPage, setInvPage] = useState(1);
+  const [invPageSize, setInvPageSize] = useState(10);
 
   const quotaItems = useMemo(() => {
     const keys: { key: SubscriptionQuotaKey; count: number }[] = [
@@ -163,6 +171,37 @@ export function BillingView({
   const pendingInvoices = useMemo(
     () => subscription.invoices.filter((inv) => inv.status === 'pending_payment'),
     [subscription.invoices]
+  );
+
+  const filteredInvoices = useMemo(() => {
+    const q = invSearch.trim().toLowerCase();
+    return subscription.invoices.filter((inv) => {
+      if (invStatusFilter !== 'all' && inv.status !== invStatusFilter) {
+        return false;
+      }
+      if (q) {
+        return (
+          inv.invoiceNumber.toLowerCase().includes(q) ||
+          inv.planName.toLowerCase().includes(q) ||
+          (inv.paymentReference ?? '').toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+  }, [subscription.invoices, invStatusFilter, invSearch]);
+
+  const invTotalPages = Math.max(
+    1,
+    Math.ceil(filteredInvoices.length / invPageSize)
+  );
+  const safeInvPage = Math.min(invPage, invTotalPages);
+  const pagedInvoices = useMemo(
+    () =>
+      filteredInvoices.slice(
+        (safeInvPage - 1) * invPageSize,
+        safeInvPage * invPageSize
+      ),
+    [filteredInvoices, safeInvPage, invPageSize]
   );
 
   const handleCopy = (text: string) => {
@@ -698,19 +737,54 @@ export function BillingView({
 
       {/* Invoice History */}
       <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-        <div className="flex flex-col gap-1 border-b border-slate-200 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-b border-slate-200 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h3 className="text-sm font-semibold text-slate-900">
-              Riwayat Tagihan &amp; Invoice
+              Riwayat Tagihan &amp; Invoice ({filteredInvoices.length})
             </h3>
             <p className="text-xs text-slate-500">
               Pembayaran via Transfer Bank / QRIS manual · Siap dihubungkan ke
               Midtrans, Xendit, atau Duitku.
             </p>
           </div>
-          <span className="text-xs text-slate-500 tabular-nums">
-            {subscription.invoices.length} invoice tercatat
-          </span>
+          {subscription.invoices.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={invStatusFilter}
+                onChange={(e) => {
+                  setInvStatusFilter(
+                    e.target.value as
+                      | 'all'
+                      | 'paid'
+                      | 'pending_payment'
+                      | 'cancelled'
+                  );
+                  setInvPage(1);
+                }}
+                aria-label="Filter status invoice"
+                className="rounded-[6px] border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-[#1434cb] focus:outline-none"
+              >
+                <option value="all">Semua Status</option>
+                <option value="paid">Lunas</option>
+                <option value="pending_payment">Menunggu Bayar</option>
+                <option value="cancelled">Dibatalkan</option>
+              </select>
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="search"
+                  value={invSearch}
+                  onChange={(e) => {
+                    setInvSearch(e.target.value);
+                    setInvPage(1);
+                  }}
+                  placeholder="Cari no. invoice / paket..."
+                  aria-label="Cari invoice"
+                  className="w-48 rounded-[6px] border border-slate-300 bg-white pl-8 pr-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#1434cb] focus:outline-none"
+                />
+              </div>
+            </div>
+          )}
         </div>
 
         {subscription.invoices.length === 0 ? (
@@ -724,99 +798,129 @@ export function BillingView({
               Transfer Bank atau QRIS.
             </p>
           </div>
+        ) : filteredInvoices.length === 0 ? (
+          <p className="px-6 py-10 text-center text-xs text-slate-500">
+            Tidak ada invoice yang cocok dengan filter saat ini.
+          </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] border-collapse text-left text-xs">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
-                  <th className="px-6 py-3 font-semibold">No. Invoice</th>
-                  <th className="px-4 py-3 font-semibold">Paket &amp; Siklus</th>
-                  <th className="px-4 py-3 font-semibold">Metode</th>
-                  <th className="px-4 py-3 text-right font-semibold">Total</th>
-                  <th className="px-4 py-3 font-semibold">Status</th>
-                  <th className="px-4 py-3 font-semibold">Tanggal</th>
-                  <th className="px-6 py-3 text-right font-semibold">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {subscription.invoices.map((inv) => (
-                  <tr key={inv.id} className="hover:bg-slate-50/60">
-                    <td className="px-6 py-3 font-mono text-[11px] font-semibold text-slate-900">
-                      {inv.invoiceNumber}
-                    </td>
-                    <td className="px-4 py-3 text-slate-800">
-                      <span className="font-medium">{inv.planName}</span>
-                      <span className="text-slate-400"> · </span>
-                      <span className="text-slate-600">
-                        {inv.billingCycle === 'annual' ? 'Tahunan' : 'Bulanan'}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-slate-600">
-                      {inv.paymentMethod === 'qris'
-                        ? 'QRIS'
-                        : 'Transfer Bank'}
-                    </td>
-                    <td className="px-4 py-3 text-right font-semibold text-slate-900 tabular-nums">
-                      {formatIDR(inv.amount)}
-                    </td>
-                    <td className="px-4 py-3">
-                      {inv.status === 'paid' ? (
-                        <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
-                          <CheckCircle2 className="h-3.5 w-3.5" />
-                          Lunas
-                        </span>
-                      ) : inv.status === 'pending_payment' ? (
-                        <span className="inline-flex items-center gap-1 font-medium text-amber-700">
-                          <Clock className="h-3.5 w-3.5" />
-                          Menunggu Bayar
-                        </span>
-                      ) : (
-                        <span className="text-slate-400">Dibatalkan</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-slate-500 tabular-nums">
-                      {formatShortDateId(inv.paidAt || inv.issuedAt)}
-                    </td>
-                    <td className="px-6 py-3 text-right">
-                      <div className="inline-flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setPreviewInvoice(inv)}
-                          className="text-xs font-medium text-slate-700 underline-offset-4 hover:text-slate-900 hover:underline"
-                        >
-                          Lihat
-                        </button>
-                        {canManage && inv.status === 'pending_payment' && (
-                          <>
-                            <span className="text-slate-300">·</span>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setConfirmTarget(inv);
-                                setPaymentRefInput('');
-                              }}
-                              className="text-xs font-semibold text-[#1434cb] underline-offset-4 hover:text-[#173be8] hover:underline"
-                            >
-                              Konfirmasi Bayar
-                            </button>
-                            <span className="text-slate-300">·</span>
-                            <button
-                              type="button"
-                              disabled={busyAction}
-                              onClick={() => handleCancelInvoiceClick(inv.id)}
-                              className="text-xs font-medium text-rose-600 underline-offset-4 hover:underline"
-                            >
-                              Batal
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    </td>
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[760px] border-collapse text-left text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                    <th className="px-5 py-3 font-semibold whitespace-nowrap">
+                      No. Invoice
+                    </th>
+                    <th className="px-4 py-3 font-semibold whitespace-nowrap">
+                      Paket
+                    </th>
+                    <th className="px-4 py-3 font-semibold whitespace-nowrap">
+                      Siklus
+                    </th>
+                    <th className="px-4 py-3 font-semibold whitespace-nowrap">
+                      Metode
+                    </th>
+                    <th className="px-4 py-3 text-right font-semibold whitespace-nowrap">
+                      Total
+                    </th>
+                    <th className="px-4 py-3 font-semibold whitespace-nowrap">
+                      Status
+                    </th>
+                    <th className="px-4 py-3 font-semibold whitespace-nowrap">
+                      Tanggal
+                    </th>
+                    <th className="px-5 py-3 text-right font-semibold whitespace-nowrap">
+                      Aksi
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {pagedInvoices.map((inv) => (
+                    <tr key={inv.id} className="hover:bg-slate-50/60">
+                      <td className="px-5 py-3 font-mono text-[11px] font-semibold text-slate-900 whitespace-nowrap">
+                        {inv.invoiceNumber}
+                      </td>
+                      <td className="px-4 py-3 font-medium text-slate-900 whitespace-nowrap">
+                        {inv.planName}
+                      </td>
+                      <td className="px-4 py-3 text-slate-600 whitespace-nowrap">
+                        {inv.billingCycle === 'annual' ? 'Tahunan' : 'Bulanan'}
+                      </td>
+                      <td className="px-4 py-3 text-slate-600 whitespace-nowrap">
+                        {inv.paymentMethod === 'qris'
+                          ? 'QRIS'
+                          : 'Transfer Bank'}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono font-semibold text-slate-900 tabular-nums whitespace-nowrap">
+                        {formatIDR(inv.amount)}
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        {inv.status === 'paid' ? (
+                          <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            Lunas
+                          </span>
+                        ) : inv.status === 'pending_payment' ? (
+                          <span className="inline-flex items-center gap-1 font-medium text-amber-700">
+                            <Clock className="h-3.5 w-3.5" />
+                            Menunggu Bayar
+                          </span>
+                        ) : (
+                          <span className="text-slate-400">Dibatalkan</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 font-mono text-slate-500 tabular-nums whitespace-nowrap">
+                        {formatShortDateId(inv.paidAt || inv.issuedAt)}
+                      </td>
+                      <td className="px-5 py-3 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setPreviewInvoice(inv)}
+                            className="text-xs font-medium text-slate-700 underline-offset-4 hover:text-slate-900 hover:underline"
+                          >
+                            Lihat
+                          </button>
+                          {canManage && inv.status === 'pending_payment' && (
+                            <>
+                              <span className="text-slate-300">·</span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setConfirmTarget(inv);
+                                  setPaymentRefInput('');
+                                }}
+                                className="text-xs font-semibold text-[#1434cb] underline-offset-4 hover:text-[#173be8] hover:underline"
+                              >
+                                Konfirmasi Bayar
+                              </button>
+                              <span className="text-slate-300">·</span>
+                              <button
+                                type="button"
+                                disabled={busyAction}
+                                onClick={() => handleCancelInvoiceClick(inv.id)}
+                                className="text-xs font-medium text-rose-600 underline-offset-4 hover:underline"
+                              >
+                                Batal
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <TablePagination
+              totalItems={filteredInvoices.length}
+              page={safeInvPage}
+              pageSize={invPageSize}
+              onPageChange={setInvPage}
+              onPageSizeChange={setInvPageSize}
+              itemLabel="invoice"
+            />
+          </>
         )}
       </section>
 
